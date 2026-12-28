@@ -1,4 +1,9 @@
-{ box-sizing: border-box; margin: 0; padding: 0; }
+{
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+
 body {
 background: #050507;
 color: #e8e8ea;
@@ -6,106 +11,339 @@ font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
 overflow: hidden;
 user-select: none;
 }
-#gameCanvas { width: 100vw; height: 100vh; display: block; }
 
-.hidden { display: none !important; }
+#gameCanvas {
+width: 100vw;
+height: 100vh;
+display: block;
+}
+
+.hidden {
+display: none !important;
+}
+
 .overlay {
-position: fixed; inset: 0;
+position: fixed;
+inset: 0;
 background: rgba(0, 0, 0, 0.78);
-display: flex; align-items: center; justify-content: center;
+display: flex;
+align-items: center;
+justify-content: center;
 z-index: 20;
 }
+
 .card {
 background: #141418;
 border: 1px solid #333;
 border-radius: 12px;
 padding: 24px;
-width: 92%; max-width: 420px;
+width: 92%;
+max-width: 420px;
 text-align: center;
 }
-.card h1 { color: #ff4757; letter-spacing: 2px; margin-bottom: 6px; }
-.sub { color: #aaa; font-size: 0.9rem; margin-bottom: 18px; }
-.field { text-align: left; margin-bottom: 12px; }
-.field label { display: block; font-size: 0.85rem; color: #bbb; margin-bottom: 4px; }
-.field input, .field select {
-width: 100%; padding: 9px 10px; border-radius: 6px;
-border: 1px solid #444; background: #1e1e24; color: #fff; font-size: 0.95rem;
-}
-.btn-primary, .btn-secondary, .btn-small {
-border: none; border-radius: 6px; cursor: pointer; font-weight: bold;
-}
-.btn-primary {
-width: 100%; padding: 12px; background: #ff4757; color: #fff; font-size: 1rem; margin-top: 8px;
-}
-.btn-primary:hover { background: #ff6b81; }
-.btn-secondary {
-padding: 9px 14px; background: #2f3542; color: #f1f2f6;
-}
-.btn-small {
-padding: 6px 10px; background: #444; color: #fff; font-size: 0.8rem;
-}
-.hint { font-size: 0.78rem; color: #888; margin-top: 10px; }
 
-#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+.card h1 {
+color: #ff4757;
+letter-spacing: 2px;
+margin-bottom: 6px;
+}
+
+.sub {
+color: #aaa;
+font-size: 0.9rem;
+margin-bottom: 18px;
+}
+
+.field {
+text-align: left;
+margin-bottom: 12px;
+}
+
+.field label {
+display: block;
+font-size: 0.85rem;
+color: #bbb;
+margin-bottom: 4px;
+}
+
+.field input,
+.field select {
+width: 100%;
+padding: 9px 10px;
+border-radius: 6px;
+border: 1px solid #444;
+background: #1e1e24;
+color: #fff;
+font-size: 0.95rem;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-small {
+border: none;
+border-radius: 6px;
+cursor: pointer;
+font-weight: bold;
+}
+
+.btn-primary {
+width: 100%;
+padding: 12px;
+background: #ff4757;
+color: #fff;
+font-size: 1rem;
+margin-top: 8px;
+}
+
+.btn-primary:hover {
+background: #ff6b81;
+}
+
+.btn-secondary {
+padding: 9px 14px;
+background: #2f3542;
+color: #f1f2f6;
+}
+
+.btn-small {
+padding: 6px 10px;
+background: #444;
+color: #fff;
+font-size: 0.8rem;
+}
+
+.hint {
+font-size: 0.78rem;
+color: #888;
+margin-top: 10px;
+}
+
+/* 인게임 HUD */
+#hud {
+position: fixed;
+inset: 0;
+pointer-events: none;
+z-index: 10;
+}
+
 #topBar {
-display: flex; align-items: center; gap: 12px;
+display: flex;
+align-items: center;
+gap: 12px;
 padding: 12px 16px;
-background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
 }
-#topBar button { pointer-events: auto; margin-left: auto; }
+
+#topBar button {
+pointer-events: auto;
+margin-left: auto;
+}
+
 #timerBox {
-font-size: 1.4rem; font-weight: bold; color: #fffa65;
-background: rgba(0,0,0,0.6); padding: 4px 12px; border-radius: 6px;
+font-size: 1.4rem;
+font-weight: bold;
+color: #fffa65;
+background: rgba(0, 0, 0, 0.6);
+padding: 4px 12px;
+border-radius: 6px;
 }
+
 #roleBadge {
-padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 0.85rem;
+padding: 4px 10px;
+border-radius: 6px;
+font-weight: bold;
+font-size: 0.85rem;
 background: #2f3542;
 }
-#missionCounter { font-size: 0.9rem; color: #7bed9f; }
+
+#missionCounter {
+font-size: 0.9rem;
+color: #7bed9f;
+}
 
 #interactPrompt {
-position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-background: rgba(0,0,0,0.8); border: 1px solid #fffa65;
-padding: 8px 18px; border-radius: 20px; font-weight: bold; color: #fffa65;
+position: fixed;
+bottom: 90px;
+left: 50%;
+transform: translateX(-50%);
+background: rgba(0, 0, 0, 0.8);
+border: 1px solid #fffa65;
+padding: 8px 18px;
+border-radius: 20px;
+font-weight: bold;
+color: #fffa65;
 }
+
 #alertBanner {
-position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-background: rgba(255, 71, 87, 0.9); color: #fff;
-padding: 8px 20px; border-radius: 6px; font-weight: bold;
+position: fixed;
+top: 68px;
+left: 50%;
+transform: translateX(-50%);
+background: rgba(255, 71, 87, 0.9);
+color: #fff;
+padding: 8px 20px;
+border-radius: 6px;
+font-weight: bold;
 }
+
 #scanBtn {
 pointer-events: auto;
-position: fixed; right: 20px; bottom: 26px;
-padding: 12px 18px; border-radius: 8px;
-background: #ff4757; color: #fff; border: 2px solid #fffa65;
-font-weight: bold; cursor: pointer;
+position: fixed;
+right: 20px;
+bottom: 26px;
+padding: 12px 18px;
+border-radius: 8px;
+background: #ff4757;
+color: #fff;
+border: 2px solid #fffa65;
+font-weight: bold;
+cursor: pointer;
 }
-#scanBtn:disabled { background: #444; border-color: #666; cursor: not-allowed; }
+
+#scanBtn:disabled {
+background: #444;
+border-color: #666;
+cursor: not-allowed;
+}
+
+/* 옷장 틈새 시야 오버레이 */
+#lockerOverlay {
+position: fixed;
+inset: 0;
+pointer-events: none;
+z-index: 5;
+}
+
+.locker-slat {
+position: absolute;
+top: 0;
+bottom: 0;
+width: 34%;
+background: linear-gradient(to right, #0a0705, #1f1612);
+box-shadow: 0 0 25px rgba(0, 0, 0, 0.95);
+}
+
+.locker-slat.left {
+left: 0;
+border-right: 4px solid #2c1e18;
+}
+
+.locker-slat.right {
+right: 0;
+border-left: 4px solid #2c1e18;
+background: linear-gradient(to left, #0a0705, #1f1612);
+}
+
+.locker-bar {
+position: absolute;
+left: 0;
+right: 0;
+height: 14%;
+background: #0a0705;
+}
+
+.locker-bar.top {
+top: 0;
+border-bottom: 4px solid #2c1e18;
+}
+
+.locker-bar.bottom {
+bottom: 0;
+border-top: 4px solid #2c1e18;
+}
 
 #bottomBar {
-position: fixed; left: 20px; bottom: 24px; display: flex; align-items: center; gap: 10px;
+position: fixed;
+left: 20px;
+bottom: 24px;
+display: flex;
+align-items: center;
+gap: 10px;
 }
+
 #staminaWrap {
-width: 140px; height: 10px; background: rgba(255,255,255,0.2); border-radius: 5px; overflow: hidden;
+width: 140px;
+height: 10px;
+background: rgba(255, 255, 255, 0.2);
+border-radius: 5px;
+overflow: hidden;
 }
-#staminaBar { width: 100%; height: 100%; background: #7bed9f; }
-#statusText { font-size: 0.85rem; color: #ccc; }
 
-.mission-card { max-width: 480px; }
-.question { font-size: 1.2rem; margin: 16px 0; color: #fffa65; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#staminaBar {
+width: 100%;
+height: 100%;
+background: #7bed9f;
+}
+
+#statusText {
+font-size: 0.85rem;
+color: #ccc;
+}
+
+/* 영어 키패드 미션 모달 */
+.mission-card {
+max-width: 480px;
+}
+
+.question {
+font-size: 1.2rem;
+margin: 16px 0;
+color: #fffa65;
+}
+
+.choices {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+}
+
 .choice-btn {
-padding: 12px; background: #222; color: #fff; border: 1px solid #555;
-border-radius: 6px; cursor: pointer; font-size: 1rem;
+padding: 12px;
+background: #222;
+color: #fff;
+border: 1px solid #555;
+border-radius: 6px;
+cursor: pointer;
+font-size: 1rem;
 }
-.choice-btn:hover { background: #333; border-color: #fffa65; }
-.feedback { margin-top: 10px; min-height: 20px; font-weight: bold; }
-.modal-actions { display: flex; justify-content: space-between; margin-top: 16px; }
 
-.note-card { max-width: 520px; text-align: left; }
-.note-header { display: flex; justify-content: space-between; align-items: center; }
+.choice-btn:hover {
+background: #333;
+border-color: #fffa65;
+}
+
+.feedback {
+margin-top: 10px;
+min-height: 20px;
+font-weight: bold;
+}
+
+.modal-actions {
+display: flex;
+justify-content: space-between;
+margin-top: 16px;
+}
+
+/* 단어장 / 문법장 모달 */
+.note-card {
+max-width: 520px;
+text-align: left;
+}
+
+.note-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
 .note-scroll {
-margin-top: 12px; max-height: 300px; overflow-y: auto;
-background: #0d0d10; padding: 12px; border-radius: 6px; border: 1px solid #333;
-line-height: 1.7; font-size: 0.9rem;
+margin-top: 12px;
+max-height: 300px;
+overflow-y: auto;
+background: #0d0d10;
+padding: 12px;
+border-radius: 6px;
+border: 1px solid #333;
+line-height: 1.7;
+font-size: 0.9rem;
 }
