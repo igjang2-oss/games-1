@@ -140,6 +140,7 @@ let gameMode = 'survival';
 let mapTheme = 'backrooms';
 let isHost = false;
 let gameActive = false;
+let currentRoundId = 0;
 let doorsOpen = false;
 let isHiding = false;
 let isDead = false;
@@ -361,23 +362,43 @@ document.getElementById('joinBtn').onclick = async () => {
 
 document.getElementById('startBtn').onclick = () => {
   isHost = true;
+  const newRoundId = Date.now();
+  resetLocalGameState();
+  monsterPos.set(0, 0, -8);
+  if (monsterGroup) monsterGroup.position.copy(monsterPos);
+  updateMonster(roomCode, { x: 0, z: -8 });
+  updateRoomState(roomCode, {
+    started: true,
+    roundId: newRoundId,
+    startTime: newRoundId,
+    mode: gameMode,
+    theme: mapTheme,
+    doorsOpen: false,
+    keypadsDone: 0,
+    scanUntil: 0
+  });
+};
+
+function resetLocalGameState() {
   doorsOpen = false;
   isHiding = false;
   isDead = false;
-  document.getElementById('lockerOverlay').classList.add('hidden');
+  stamina = 100;
+  myPos.set(0, 1.4, 0);
+  savedPos.copy(myPos);
+  yaw = 0;
+  pitch = 0;
+  const lockerEl = document.getElementById('lockerOverlay');
+  if (lockerEl) lockerEl.classList.add('hidden');
+  document.getElementById('statusText').textContent = '생존 중';
+  document.getElementById('resultModal').classList.add('hidden');
   interactables.filter(i => i.type === 'exit').forEach(i => i.mesh.material.color.setHex(0xff4757));
   interactables.filter(i => i.type === 'keypad').forEach(i => {
     i.done = false;
     i.mesh.material.color.setHex(0x2ed573);
   });
-  monsterPos.set(-12, 0, -12);
-  if (monsterGroup) monsterGroup.position.copy(monsterPos);
-  updateMonster(roomCode, { x: -12, z: -12 });
-  updateRoomState(roomCode, {
-    started: true, startTime: Date.now(), mode: gameMode, theme: mapTheme,
-    doorsOpen: false, keypadsDone: 0, scanUntil: 0
-  });
-};
+  interactables.filter(i => i.type === 'drawer').forEach(i => { i.done = false; });
+}
 
 document.getElementById('scanBtn').onclick = () => {
   if (scanLeft <= 0) return;
@@ -448,12 +469,18 @@ function handleRoomUpdate(room, myId) {
   roomState = room.state || {};
   const players = room.players || {};
 
-  if (roomState.started && !gameActive) {
+  // 새로운 판(roundId)이 시작되면 모든 플레이어 상태를 깔끔하게 초기화
+  if (roomState.started && roomState.roundId && roomState.roundId !== currentRoundId) {
+    currentRoundId = roomState.roundId;
+    resetLocalGameState();
     gameActive = true;
     gameMode = roomState.mode || gameMode;
     document.getElementById('startBtn').classList.add('hidden');
     assignRoleIfHost(players);
-    if (gameMode === 'survival') monsterGroup.visible = true;
+    if (gameMode === 'survival' && monsterGroup) monsterGroup.visible = true;
+  } else if (roomState.started && !gameActive) {
+    // 같은 방에 재입장했을 때 이전 판이 이미 진행 중이라면 시작 버튼을 다시 누를 수 있게 유지
+    document.getElementById('startBtn').classList.remove('hidden');
   }
 
   if (roomState.doorsOpen && !doorsOpen) {
@@ -533,10 +560,15 @@ function tryInteract() {
   if (near.type === 'locker') {
     isHiding = true;
     savedPos.copy(myPos);
-    myPos.set(near.mesh.position.x, 1.4, near.mesh.position.z);
-    yaw = 0;
+    // 옷장 안쪽으로 실제 이동하고 바깥쪽(+Z 방향)을 바라보게 설정
+    myPos.set(near.mesh.position.x, 1.4, near.mesh.position.z + 0.15);
+    yaw = Math.PI;
     pitch = 0;
-    document.getElementById('lockerOverlay').classList.remove('hidden');
+    const lockerEl = document.getElementById('lockerOverlay');
+    if (lockerEl) {
+      lockerEl.classList.remove('hidden');
+      lockerEl.style.display = 'block';
+    }
     document.getElementById('statusText').textContent = '옷장에 숨음 ([E] 나오기)';
     sound.playBreath(false);
   } else if (near.type === 'drawer' && !near.done) {
@@ -723,7 +755,11 @@ function loop(now) {
         const dist = toMe.length();
         if (dist > 0.5 && !isHiding) {
           toMe.normalize().multiplyScalar(0.28);
-          monsterGroup.position.add(toMe);
+          // X축과 Z축을 따로 충돌 검사하여 벽을 뚫지 않고 미끄러지듯 이동
+          const nextX = monsterGroup.position.clone().add(new THREE.Vector3(toMe.x, 0, 0));
+          if (!collides(nextX)) monsterGroup.position.x = nextX.x;
+          const nextZ = monsterGroup.position.clone().add(new THREE.Vector3(0, 0, toMe.z));
+          if (!collides(nextZ)) monsterGroup.position.z = nextZ.z;
           monsterGroup.lookAt(myPos.x, 0, myPos.z);
           updateMonster(roomCode, { x: monsterGroup.position.x, z: monsterGroup.position.z });
         }
