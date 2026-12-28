@@ -148,7 +148,9 @@ let scanLeft = 2;
 let scanGlowUntil = 0;
 
 let myPos = new THREE.Vector3(0, 1.4, 0);
+let savedPos = new THREE.Vector3(0, 1.4, 0);
 let yaw = 0;
+let pitch = 0;
 let keys = {};
 let walls = [];
 let interactables = [];
@@ -249,7 +251,7 @@ function buildMap(themeName) {
           new THREE.BoxGeometry(1.1, 2.2, 0.9),
           new THREE.MeshLambertMaterial({ color: 0x3b2f2f })
         );
-        locker.position.set(x, 1.1, z);
+        locker.position.set(x, 1.1, z - 1.1);
         scene.add(locker);
         interactables.push({ mesh: locker, type: 'locker' });
       } else if (val === 5) {
@@ -257,7 +259,7 @@ function buildMap(themeName) {
           new THREE.BoxGeometry(1.1, 0.9, 0.7),
           new THREE.MeshLambertMaterial({ color: 0x5d4037 })
         );
-        drawer.position.set(x, 0.45, z);
+        drawer.position.set(x, 0.45, z - 1.2);
         scene.add(drawer);
         interactables.push({ mesh: drawer, type: 'drawer', done: false });
       } else if (val === 4) {
@@ -315,7 +317,7 @@ function buildMap(themeName) {
       new THREE.BoxGeometry(0.45, 0.6, 0.2),
       new THREE.MeshBasicMaterial({ color: 0x2ed573 })
     );
-    pad.position.set(pos.x, 1.3, pos.z);
+    pad.position.set(pos.x, 1.3, pos.z - 1.3);
     scene.add(pad);
     interactables.push({ mesh: pad, type: 'keypad', done: false });
   });
@@ -359,6 +361,18 @@ document.getElementById('joinBtn').onclick = async () => {
 
 document.getElementById('startBtn').onclick = () => {
   isHost = true;
+  doorsOpen = false;
+  isHiding = false;
+  isDead = false;
+  document.getElementById('lockerOverlay').classList.add('hidden');
+  interactables.filter(i => i.type === 'exit').forEach(i => i.mesh.material.color.setHex(0xff4757));
+  interactables.filter(i => i.type === 'keypad').forEach(i => {
+    i.done = false;
+    i.mesh.material.color.setHex(0x2ed573);
+  });
+  monsterPos.set(-12, 0, -12);
+  if (monsterGroup) monsterGroup.position.copy(monsterPos);
+  updateMonster(roomCode, { x: -12, z: -12 });
   updateRoomState(roomCode, {
     started: true, startTime: Date.now(), mode: gameMode, theme: mapTheme,
     doorsOpen: false, keypadsDone: 0, scanUntil: 0
@@ -375,8 +389,16 @@ document.getElementById('scanBtn').onclick = () => {
 };
 
 document.getElementById('openNoteBtn').onclick = () => document.getElementById('noteModal').classList.remove('hidden');
-document.getElementById('closeNoteBtn').onclick = () => document.getElementById('noteModal').classList.add('hidden');
-document.getElementById('closeMissionBtn').onclick = () => document.getElementById('missionModal').classList.add('hidden');
+document.getElementById('closeNoteBtn').onclick = () => {
+  document.getElementById('noteModal').classList.add('hidden');
+  if (gameActive && document.getElementById('missionModal').classList.contains('hidden')) {
+    canvas.requestPointerLock?.();
+  }
+};
+document.getElementById('closeMissionBtn').onclick = () => {
+  document.getElementById('missionModal').classList.add('hidden');
+  if (gameActive) canvas.requestPointerLock?.();
+};
 document.getElementById('restartBtn').onclick = () => location.reload();
 
 canvas.addEventListener('click', () => {
@@ -386,6 +408,17 @@ canvas.addEventListener('click', () => {
 window.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement === canvas && !isHiding) {
     yaw -= e.movementX * 0.0028;
+    pitch -= e.movementY * 0.0022;
+    pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+  }
+});
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE') tryInteract();
+  if (e.code === 'Escape') {
+    document.getElementById('missionModal').classList.add('hidden');
+    document.getElementById('noteModal').classList.add('hidden');
+    if (gameActive) canvas.requestPointerLock?.();
   }
 });
 window.addEventListener('keydown', (e) => {
@@ -489,14 +522,21 @@ function tryInteract() {
   if (!gameActive || isDead) return;
   if (isHiding) {
     isHiding = false;
+    myPos.copy(savedPos);
+    document.getElementById('lockerOverlay').classList.add('hidden');
     document.getElementById('statusText').textContent = '생존 중';
     return;
   }
-  const near = interactables.find(it => it.mesh.position.distanceTo(myPos) < 2.2);
+  const near = interactables.find(it => it.mesh.position.distanceTo(myPos) < 2.4);
   if (!near) return;
 
   if (near.type === 'locker') {
     isHiding = true;
+    savedPos.copy(myPos);
+    myPos.set(near.mesh.position.x, 1.4, near.mesh.position.z);
+    yaw = 0;
+    pitch = 0;
+    document.getElementById('lockerOverlay').classList.remove('hidden');
     document.getElementById('statusText').textContent = '옷장에 숨음 ([E] 나오기)';
     sound.playBreath(false);
   } else if (near.type === 'drawer' && !near.done) {
@@ -534,6 +574,7 @@ function openMissionModal() {
         const doneCount = (roomState.keypadsDone || 0) + 1;
         updateRoomState(roomCode, { keypadsDone: doneCount, doorsOpen: doneCount >= 3 });
         document.getElementById('missionModal').classList.add('hidden');
+        canvas.requestPointerLock?.();
         showAlert('미션 성공! 키패드가 해제되었습니다.');
       } else {
         sound.playWrong();
@@ -599,6 +640,11 @@ function loop(now) {
 
     const speed = (running ? 6.2 : 3.6) * (myRole === 'hunter' ? 1.15 : 1);
     const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const lookDir = new THREE.Vector3(
+      -Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch)
+    );
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const moveVec = new THREE.Vector3()
       .addScaledVector(dir, forward)
@@ -629,11 +675,11 @@ function loop(now) {
       const bobAmp = running ? 0.09 : 0.045;
       camera.position.y += Math.sin((now / 1000) * bobFreq) * bobAmp;
     }
-    camera.rotation.set(0, yaw, 0, 'YXZ');
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
     flashlight.position.copy(myPos);
-    flashlight.target.position.copy(myPos).add(dir.multiplyScalar(8));
+    flashlight.target.position.copy(myPos).add(lookDir.multiplyScalar(8));
 
-    const near = interactables.find(it => it.mesh.position.distanceTo(myPos) < 2.2);
+    const near = interactables.find(it => it.mesh.position.distanceTo(myPos) < 2.4);
     const promptEl = document.getElementById('interactPrompt');
     if (near && !isHiding) {
       promptEl.classList.remove('hidden');
@@ -678,6 +724,7 @@ function loop(now) {
         if (dist > 0.5 && !isHiding) {
           toMe.normalize().multiplyScalar(0.28);
           monsterGroup.position.add(toMe);
+          monsterGroup.lookAt(myPos.x, 0, myPos.z);
           updateMonster(roomCode, { x: monsterGroup.position.x, z: monsterGroup.position.z });
         }
         if (dist < 1.3 && !isHiding) {
