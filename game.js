@@ -351,6 +351,9 @@ document.getElementById('joinBtn').onclick = async () => {
   document.getElementById('lobby').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
 
+  // GitHub의 index.html/style.css가 구버전이어도 옷장 틈새 UI가 무조건 작동하도록 자동 생성
+  ensureLockerOverlay();
+
   const id = getMyId();
   await joinRoom(roomCode, {
     name: myName, x: 0, z: 0, role: 'survivor', alive: true, escaped: false, glowing: false
@@ -359,6 +362,24 @@ document.getElementById('joinBtn').onclick = async () => {
 
   listenRoom(roomCode, (room) => handleRoomUpdate(room, id));
 };
+
+function ensureLockerOverlay() {
+  let el = document.getElementById('lockerOverlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lockerOverlay';
+    el.className = 'hidden';
+    el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;display:none;';
+    el.innerHTML = `
+      <div style="position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(to right,#0a0705,#1f1612);border-right:4px solid #2c1e18;box-shadow:0 0 25px rgba(0,0,0,0.95);"></div>
+      <div style="position:absolute;top:0;bottom:0;right:0;width:34%;background:linear-gradient(to left,#0a0705,#1f1612);border-left:4px solid #2c1e18;box-shadow:0 0 25px rgba(0,0,0,0.95);"></div>
+      <div style="position:absolute;left:0;right:0;top:0;height:14%;background:#0a0705;border-bottom:4px solid #2c1e18;"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:14%;background:#0a0705;border-top:4px solid #2c1e18;"></div>
+    `;
+    document.body.appendChild(el);
+  }
+  return el;
+}
 
 document.getElementById('startBtn').onclick = () => {
   isHost = true;
@@ -389,7 +410,10 @@ function resetLocalGameState() {
   yaw = 0;
   pitch = 0;
   const lockerEl = document.getElementById('lockerOverlay');
-  if (lockerEl) lockerEl.classList.add('hidden');
+  if (lockerEl) {
+    lockerEl.classList.add('hidden');
+    lockerEl.style.display = 'none';
+  }
   document.getElementById('statusText').textContent = '생존 중';
   document.getElementById('resultModal').classList.add('hidden');
   interactables.filter(i => i.type === 'exit').forEach(i => i.mesh.material.color.setHex(0xff4757));
@@ -550,7 +574,11 @@ function tryInteract() {
   if (isHiding) {
     isHiding = false;
     myPos.copy(savedPos);
-    document.getElementById('lockerOverlay').classList.add('hidden');
+    const lockerEl = document.getElementById('lockerOverlay');
+    if (lockerEl) {
+      lockerEl.classList.add('hidden');
+      lockerEl.style.display = 'none';
+    }
     document.getElementById('statusText').textContent = '생존 중';
     return;
   }
@@ -564,11 +592,9 @@ function tryInteract() {
     myPos.set(near.mesh.position.x, 1.4, near.mesh.position.z + 0.15);
     yaw = Math.PI;
     pitch = 0;
-    const lockerEl = document.getElementById('lockerOverlay');
-    if (lockerEl) {
-      lockerEl.classList.remove('hidden');
-      lockerEl.style.display = 'block';
-    }
+    const lockerEl = ensureLockerOverlay();
+    lockerEl.classList.remove('hidden');
+    lockerEl.style.display = 'block';
     document.getElementById('statusText').textContent = '옷장에 숨음 ([E] 나오기)';
     sound.playBreath(false);
   } else if (near.type === 'drawer' && !near.done) {
