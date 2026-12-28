@@ -697,6 +697,8 @@ function loop(now) {
       if (sound.monsterTimer > 2.2) {
         sound.monsterTimer = 0;
         sound.playMonsterGrowl(mDist);
+      }
+    }
     // 다른 플레이어 부드러운 이동 + 팔다리 모션 + 술래 전용 '1초 벽 통과 발광'
     const isScanActive = Date.now() < scanGlowUntil;
     Object.values(remotePlayers).forEach((rp) => {
