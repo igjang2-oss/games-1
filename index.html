@@ -1229,8 +1229,14 @@
         const players = room.players || {};
         roomStateData = room.state || {};
 
+        // 방장 자동 위임: 남아 있는 플레이어 중 첫 번째 ID가 자동으로 방장 역할을 이어받음
+        const sortedIds = Object.keys(players).sort();
+        if (sortedIds.length > 0) {
+          isHost = (sortedIds[0] === myId);
+        }
+
         // 파티룸 명단 실시간 갱신
-        partyMembers = Object.values(players).map((p) => p.name || '플레이어');
+        partyMembers = sortedIds.map((id) => players[id].name || '플레이어');
         renderPartyList();
 
         // 방장이 게임 시작을 눌렀을 때 다른 친구들도 동시에 진입
