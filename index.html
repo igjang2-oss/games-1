@@ -1207,6 +1207,22 @@
     }
 
     // Firebase 실시간 방 상태 수신
+    function renderPartyList() {
+      const list = document.getElementById('partyList');
+      if (!list) return;
+      list.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const li = document.createElement('li');
+        if (partyMembers[i]) {
+          li.innerHTML = `<span>${partyMembers[i]}</span><span>${i === 0 ? '방장' : '참가자'}</span>`;
+        } else {
+          li.className = 'empty';
+          li.textContent = '빈 자리';
+        }
+        list.appendChild(li);
+      }
+    }
+
     function connectRoomListener() {
       const myId = getMyId();
       listenRoom(roomCode, (room) => {
