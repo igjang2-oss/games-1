@@ -77,6 +77,26 @@
       );
       border: 22px solid #0e0e10;
     }
+    /* 사냥 모드 술래 전용 붉은 시야 필터 */
+    #hunterVision {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      display: none;
+      background: radial-gradient(circle, rgba(160, 0, 0, 0.22) 30%, rgba(120, 0, 0, 0.58) 100%);
+      mix-blend-mode: multiply;
+    }
+    /* 스파이 기습(푹!) 붉은 충격 오버레이 */
+    #stabFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 21;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255, 40, 40, 0.75), rgba(160, 0, 0, 0.92));
+      transition: opacity 0.12s ease;
+    }
 
     /* 로비 / 파티룸 / 모드 선택 오버레이 */
     .overlay {
@@ -358,8 +378,11 @@
   <canvas id="gameCanvas"></canvas>
   <div id="crosshair"></div>
   <div id="vignette"></div>
+  <div id="hunterVision"></div>
   <div id="ventOverlay"></div>
   <div id="minimapWrap"><canvas id="minimapCanvas" width="148" height="148"></canvas></div>
+
+  <!-- 1) 로비 -->
   <div id="lobbyOverlay" class="overlay">
     <div class="panel">
       <h1>THE BACKROOMS</h1>
@@ -400,7 +423,7 @@
       <div class="mode-grid">
         <button class="mode-btn selected" data-mode="survival">생존 모드 — AI 괴물을 피해 탈출</button>
         <button class="mode-btn" data-mode="hunter">사냥 모드 — 플레이어 1명이 괴물이 되어 추격</button>
-        <button class="mode-btn" disabled>스파이 모드 — 준비 중</button>
+        <button class="mode-btn" data-mode="spy">스파이 모드 — 10초 뒤 역할 공개 · 기습</button>
       </div>
       <div class="row-2">
         <button id="backToPartyBtn" class="btn btn-secondary">뒤로</button>
@@ -410,7 +433,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 테스트</strong><br />
+    <strong>백룸 3D 맵</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구
@@ -427,15 +450,16 @@
   <div id="prompt"></div>
   <div id="alertBanner"></div>
   <div id="flashOverlay"></div>
+  <div id="stabFlash"></div>
   <div id="blackoutOverlay"></div>
 
   <!-- 오른쪽 하단 스태미나 & 십자가 상태 -->
   <div id="statusHud">
-    <div id="crossBadge">✝ 십자가 소지 중 ([F] 괴물 5초 정지)</div>
+    <div id="crossBadge">✝ 십자가 소지 중 ([F] 괴물 정지)</div>
     <div id="staminaWrap"><div id="staminaBar"></div></div>
   </div>
 
-  <!-- 4) 키패드 영어 문제 팝업 -->
+  <!-- 4) 키패드 영어 문제 & 사냥꾼 십자가 해제 퀴즈 팝업 -->
   <div id="quizOverlay" class="overlay hidden">
     <div class="panel quiz-panel">
       <h1 id="quizTitle">영어 키패드</h1>
@@ -549,6 +573,7 @@
       '9. be good at + 명사/~ing: ~을 잘하다',
       '10. 전치사: on the desk(위), in the sky(안), at school(장소)'
     ];
+
     // -----------------------------------------
     // 1. 기본 3D 씬 / 카메라 / 렌더러 / 조명 설정
     // -----------------------------------------
@@ -563,26 +588,24 @@
 
     const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
 
-    // 전체적인 은은한 황색 환경광 (로비에서는 밝게, 게임 시작 시 어둡게 전환)
     const ambientLight = new THREE.AmbientLight(0x8a7d44, 0.95);
     scene.add(ambientLight);
 
-    // 인게임 공포감 강화용 플레이어 손전등
     const flashlight = new THREE.SpotLight(0xfff5d6, 0, 22, Math.PI / 5.2, 0.55, 1.2);
     scene.add(flashlight, flashlight.target);
 
     const H = GRID.length;
     const W = GRID[0].length;
-    const walls = [];          // 충돌 박스 (벽 + 서랍 + 옷장 옆/뒤)
-    const interactables = [];  // 옷장 / 서랍 / 키패드 / 환풍구 목록
-    const ceilingLights = [];  // 로비 깜빡임 연출용 천장 조명
-    let hidingVent = null;     // 현재 숨어 있는 환풍구
+    const walls = [];
+    const interactables = [];
+    const ceilingLights = [];
+    let hidingVent = null;
     const savedVentPos = new THREE.Vector3();
-    let targetEyeY = 1.55;     // 서 있을 때 1.55, 환풍구 안에서는 0.55
-    let keypadsSolved = 0;     // 푼 키패드 수 (3개 풀면 탈출구 개방)
+    let targetEyeY = 1.55;
+    let keypadsSolved = 0;
     let exitsOpen = false;
     let activeKeypad = null;
-    // -----------------------------------------
+
     const floorMat = new THREE.MeshLambertMaterial({ color: 0x6b5f2a });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -594,23 +617,18 @@
     ceiling.position.y = WALL_H;
     scene.add(ceiling);
 
-    // 천장 형광등 패널(은은한 빛)
     const lightPanelGeo = new THREE.PlaneGeometry(1.5, 0.55);
     const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
 
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
     const wallMat = new THREE.MeshLambertMaterial({ color: 0x9e8f3e });
 
-    // -----------------------------------------
-    // 4. 주변 벽 방향 찾기 (가구를 벽에 딱 붙이기 위해 사용)
-    // -----------------------------------------
     function getWallDirection(r, c) {
-      // [dr, dc, rotY] — 가구의 앞면이 빈 공간을 향하도록 회전
       const dirs = [
-        [-1, 0, 0],           // 북쪽 벽에 붙음 -> 남쪽(+Z)을 바라봄
-        [1, 0, Math.PI],      // 남쪽 벽에 붙음 -> 북쪽(-Z)을 바라봄
-        [0, -1, Math.PI / 2], // 서쪽 벽에 붙음 -> 동쪽(+X)을 바라봄
-        [0, 1, -Math.PI / 2]  // 동쪽 벽에 붙음 -> 서쪽(-X)을 바라봄
+        [-1, 0, 0],
+        [1, 0, Math.PI],
+        [0, -1, Math.PI / 2],
+        [0, 1, -Math.PI / 2]
       ];
       for (const [dr, dc, rotY] of dirs) {
         const nr = r + dr, nc = c + dc;
@@ -621,9 +639,6 @@
       return { dr: -1, dc: 0, rotY: 0 };
     }
 
-    // -----------------------------------------
-    // 5. 옷장 생성 (문짝 회전 애니메이션 포함)
-    // -----------------------------------------
     function createLocker(x, z, rotY, dr, dc) {
       const group = new THREE.Group();
       const depth = 0.8;
@@ -633,7 +648,6 @@
       const woodMat = new THREE.MeshLambertMaterial({ color: 0x4e392a });
       const innerMat = new THREE.MeshLambertMaterial({ color: 0x1e1510 });
 
-      // 본체 (뒤판, 양옆판, 윗판, 아래판)
       const back = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.08), woodMat);
       back.position.set(0, height / 2, -depth / 2 + 0.04);
       const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, height, depth), woodMat);
@@ -647,7 +661,6 @@
       const innerBack = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.16, height - 0.16), innerMat);
       innerBack.position.set(0, height / 2, -depth / 2 + 0.09);
 
-      // 왼쪽 문 (경첩 기준 회전 피벗)
       const doorPivot = new THREE.Group();
       doorPivot.position.set(-width / 2 + 0.05, height / 2, depth / 2);
       const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(width - 0.1, height - 0.12, 0.07), new THREE.MeshLambertMaterial({ color: 0x5c4433 }));
@@ -658,21 +671,17 @@
 
       group.add(back, sideL, sideR, top, bottom, innerBack, doorPivot);
 
-      // 벽면에 딱 붙이기 (벽 중심에서 CELL/2만큼 나오고 depth/2만큼 띄움)
       const offset = CELL / 2 - depth / 2 - 0.01;
       group.position.set(x + dc * offset, 0, z + dr * offset);
       group.rotation.y = rotY;
       scene.add(group);
       group.updateMatrixWorld(true);
 
-      // 옷장 옆면·뒷면 충돌 박스 추가 (앞으로만 진입 가능)
       walls.push(new THREE.Box3().setFromObject(back));
       walls.push(new THREE.Box3().setFromObject(sideL));
       walls.push(new THREE.Box3().setFromObject(sideR));
 
-      // 문이 닫혀 있을 때만 앞을 막는 충돌 박스
       const doorBox = new THREE.Box3().setFromObject(doorMesh);
-      // 플레이어가 옷장 안에 들어와 있는지 판정하는 내부 박스
       const insideBox = new THREE.Box3().setFromObject(group).expandByScalar(-0.08);
 
       interactables.push({
@@ -683,13 +692,10 @@
         doorBox,
         insideBox,
         isOpen: false,
-        progress: 0 // 0: 닫힘, 1: 열림
+        progress: 0
       });
     }
 
-    // -----------------------------------------
-    // 6. 서랍장 생성 (앞으로 슬라이드되는 애니메이션 포함)
-    // -----------------------------------------
     function createDrawer(x, z, rotY, dr, dc) {
       const group = new THREE.Group();
       const depth = 0.65;
@@ -703,7 +709,6 @@
       body.position.set(0, height / 2, 0);
       group.add(body);
 
-      // 윗칸 서랍 (앞으로 당겨지는 부분)
       const drawerBox = new THREE.Group();
       drawerBox.position.set(0, height * 0.68, depth / 2);
       const face = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.26, 0.08), frontMat);
@@ -713,20 +718,17 @@
       knob.position.set(0, 0, 0.06);
       drawerBox.add(face, tray, knob);
 
-      // 아랫칸 장식 서랍
       const lowerFace = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.26, 0.06), frontMat);
       lowerFace.position.set(0, height * 0.28, depth / 2 + 0.02);
 
       group.add(drawerBox, lowerFace);
 
-      // 벽면에 딱 붙이기
       const offset = CELL / 2 - depth / 2 - 0.01;
       group.position.set(x + dc * offset, 0, z + dr * offset);
       group.rotation.y = rotY;
       scene.add(group);
       group.updateMatrixWorld(true);
 
-      // 서랍장 본체 충돌 박스 (뚫리지 않게)
       walls.push(new THREE.Box3().setFromObject(body));
 
       interactables.push({
@@ -739,9 +741,6 @@
       });
     }
 
-    // -----------------------------------------
-    // 6-1. 키패드 생성 (벽에 밀착, 3개 배치)
-    // -----------------------------------------
     function createKeypad(x, z, rotY, dr, dc) {
       const group = new THREE.Group();
       const depth = 0.08;
@@ -749,11 +748,9 @@
         new THREE.BoxGeometry(0.42, 0.56, depth),
         new THREE.MeshLambertMaterial({ color: 0x2f3542 })
       );
-      // 작은 화면(LED)
       const screenMat = new THREE.MeshBasicMaterial({ color: 0x2ed573 });
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.16), screenMat);
       screen.position.set(0, 0.13, depth / 2 + 0.005);
-      // 버튼 격자(장식용 1개의 짙은 패널)
       const pad = new THREE.Mesh(
         new THREE.PlaneGeometry(0.26, 0.22),
         new THREE.MeshBasicMaterial({ color: 0x1e222a })
@@ -775,9 +772,6 @@
       });
     }
 
-    // -----------------------------------------
-    // 6-2. 벽 아래쪽 환풍구 생성 (저사양용 초경량 도형)
-    // -----------------------------------------
     const ventFrameGeo = new THREE.BoxGeometry(0.75, 0.42, 0.05);
     const ventFrameMat = new THREE.MeshLambertMaterial({ color: 0x4b4f54 });
     const ventBgGeo = new THREE.PlaneGeometry(0.65, 0.32);
@@ -791,7 +785,6 @@
       bg.position.z = 0.028;
       group.add(frame, bg);
 
-      // 위로 열리는 덮개(창살) 피벗
       const coverPivot = new THREE.Group();
       coverPivot.position.set(0, 0.21, 0.03);
       for (let i = -1; i <= 1; i++) {
@@ -819,9 +812,6 @@
       });
     }
 
-    // -----------------------------------------
-    // 6-3. 백룸 분위기용 가구 (낡은 책상 + 의자 / 상자 더미)
-    // -----------------------------------------
     function createDesk(x, z, rotY, dr, dc) {
       const group = new THREE.Group();
       const woodMat = new THREE.MeshLambertMaterial({ color: 0x6b533b });
@@ -840,7 +830,6 @@
         }
       }
 
-      // 작은 모니터(꺼진 상태)
       const monitor = new THREE.Mesh(
         new THREE.BoxGeometry(0.42, 0.3, 0.08),
         new THREE.MeshLambertMaterial({ color: 0x22252a })
@@ -878,15 +867,11 @@
       walls.push(new THREE.Box3().setFromObject(c1));
     }
 
-    // -----------------------------------------
-    // 6-4. 탈출구 2개 생성 (나무문 + 철창 + 열리면 하얀 빛)
-    // -----------------------------------------
     function createExit(x, z) {
       const group = new THREE.Group();
       const woodMat = new THREE.MeshLambertMaterial({ color: 0x5d3d26 });
       const barMat = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
 
-      // 문틀 뒤쪽 하얀 빛 패널 (문을 열면 환하게 보임)
       const glowPanel = new THREE.Mesh(
         new THREE.PlaneGeometry(2.1, 2.75),
         new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
@@ -894,7 +879,6 @@
       glowPanel.position.set(0, 1.38, 0);
       glowPanel.visible = false;
 
-      // 나무문 (열리면 옆으로 회전)
       const doorPivot = new THREE.Group();
       doorPivot.position.set(-1.05, 1.38, 0.08);
       const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.75, 0.14), woodMat);
@@ -906,7 +890,6 @@
       knob.position.set(1.85, -0.05, 0.1);
       doorPivot.add(doorMesh, knob);
 
-      // 철창 (키패드 3개 풀기 전에는 막혀 있음, 풀리면 위로 올라감)
       const barsGroup = new THREE.Group();
       for (let i = -2; i <= 2; i++) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.75, 0.08), barMat);
@@ -914,11 +897,9 @@
         barsGroup.add(bar);
       }
 
-      // 문이 열릴 때 켜지는 하얀 빛(PointLight)
       const exitLight = new THREE.PointLight(0xffffff, 0, 14, 1.2);
       exitLight.position.set(0, 1.6, 0);
 
-      // 양옆과 위쪽을 백룸 벽면 색으로 채워 벽과 빈틈없이 밀착
       const frameMat = new THREE.MeshLambertMaterial({ color: 0x9e8f3e });
       const sideW = (CELL - 2.1) / 2;
       const sideL = new THREE.Mesh(new THREE.BoxGeometry(sideW, WALL_H, CELL), frameMat);
@@ -950,9 +931,7 @@
         progress: 0
       });
     }
-    // -----------------------------------------
-    // 7. 맵 배치 실행 (벽 + 천장 형광등 + 가구/오브젝트)
-    // -----------------------------------------
+
     for (let r = 0; r < H; r++) {
       for (let c = 0; c < W; c++) {
         const x = (c - W / 2 + 0.5) * CELL;
@@ -967,7 +946,6 @@
         } else if (val === 9) {
           createExit(x, z);
         } else {
-          // 빈 공간 천장에 일정 간격으로 형광등 패널 및 은은한 조명 배치
           if ((r + c) % 3 === 0) {
             const panel = new THREE.Mesh(lightPanelGeo, lightPanelMat);
             panel.rotation.x = Math.PI / 2;
@@ -1005,14 +983,10 @@
       }
     }
 
-    // 미리보기용 괴물 1마리 배치 (backrooms_monster.js 모듈 사용)
     const previewMonster = createMonster();
     previewMonster.position.set(0, 0, -12);
     scene.add(previewMonster);
 
-    // -----------------------------------------
-    // 7-1. 10초 공중 카운트다운 스프라이트 (스폰 위치에 표시)
-    // -----------------------------------------
     const SPAWN_POS = new THREE.Vector3(0, 0, -4);
     const cdCanvas = document.createElement('canvas');
     cdCanvas.width = 256;
@@ -1047,24 +1021,25 @@
       cdTexture.needsUpdate = true;
     }
 
-    // AI 괴물 상태 변수
     const PLAYER_WALK_SPEED = 3.6;
-    const MONSTER_PATROL_SPEED = PLAYER_WALK_SPEED * 0.9; // 평소 0.9배
-    const MONSTER_CHASE_SPEED = PLAYER_WALK_SPEED * 1.2;  // 추격 1.2배
+    const MONSTER_PATROL_SPEED = PLAYER_WALK_SPEED * 0.9;
+    const MONSTER_CHASE_SPEED = PLAYER_WALK_SPEED * 1.2;
     let monsterSpawned = false;
-    let monsterState = 'patrol'; // 'patrol' | 'chase'
+    let monsterState = 'patrol';
     let monsterTarget = null;
     let monsterLostTimer = 0;
     let monsterStuckTimer = 0;
     let lastMonsterPos = new THREE.Vector3();
-    let lastMonsterCell = { r: -1, c: -1 }; // 직전에 있었던 칸 기억 (핑퐁 방지)
+    let lastMonsterCell = { r: -1, c: -1 };
     let gameOver = false;
     let stamina = 100;
     let hasCross = false;
-    let monsterFreezeTimer = 0; // 십자가 발동 시 5초 정지 타이머
+    let monsterFreezeTimer = 0;
     let catchCutsceneActive = false;
+    let catchCutsceneMode = 'monster'; // 'monster' | 'spy'
     let catchCutsceneTime = 0;
     const catchStartPos = new THREE.Vector3();
+    const catchAttackerPos = new THREE.Vector3();
     const wallMeshes = [];
     scene.traverse((obj) => {
       if (obj.isMesh && obj.geometry === wallGeo) wallMeshes.push(obj);
@@ -1086,7 +1061,6 @@
       return new THREE.Vector3(0, 0, -4);
     }
 
-    // 현재 칸과 이어진 인접 빈 칸의 정중앙 좌표를 반환 (직전 칸 제외 -> 왔다갔다 방지)
     function pickNextNeighborCell(fromPos) {
       const mc = Math.floor(fromPos.x / CELL + W / 2);
       const mr = Math.floor(fromPos.z / CELL + H / 2);
@@ -1096,7 +1070,6 @@
       });
 
       if (dirs.length > 0) {
-        // 갈 수 있는 길이 2개 이상이면 직전 칸은 빼고 앞으로/옆으로만 이동
         const forwardDirs = dirs.filter(([dr, dc]) => !(mr + dr === lastMonsterCell.r && mc + dc === lastMonsterCell.c));
         const pool = forwardDirs.length > 0 ? forwardDirs : dirs;
         const [dr, dc] = pool[Math.floor(Math.random() * pool.length)];
@@ -1119,7 +1092,6 @@
       return walls.some((w) => w.intersectsBox(box));
     }
 
-    // 괴물 눈에서 플레이어까지 벽이 가로막고 있는지 레이캐스트로 판정
     function canMonsterSeePlayer() {
       const eye = new THREE.Vector3(previewMonster.position.x, 1.9, previewMonster.position.z);
       const target = new THREE.Vector3(myPos.x, 1.3, myPos.z);
@@ -1132,27 +1104,25 @@
       return hits.length === 0;
     }
 
-    // -----------------------------------------
-    // 8. 플레이어 이동 / 시점 / 상호작용 (E)
-    // -----------------------------------------
     const myPos = new THREE.Vector3(0, 1.55, -4);
     let yaw = 0;
     let pitch = 0;
     const keys = {};
     const ventOverlay = document.getElementById('ventOverlay');
 
-    // -----------------------------------------
-    // 8-1. 로비 / 파티룸 / 모드 설정 상태 관리
-    // -----------------------------------------
     let gameStarted = false;
     let gameMode = 'survival';
-    let myRole = 'survivor'; // 'survivor' | 'hunter'
+    let myRole = 'survivor'; // 'survivor' | 'hunter' | 'spy'
+    let roleRevealed = false;
+    let hunterFreezeRemain = 0;
+    let hunterQuizSolved = 0;
+    let hunterQuizActive = false;
     let roomCode = '';
     let partyMembers = [];
     let gameStartMs = 0;
     let isHost = false;
     let myName = '플레이어';
-    const remotePlayers = {}; // 다른 플레이어 3D 캐릭터 저장소
+    const remotePlayers = {};
     let netSyncTimer = 0;
     let roomStateData = {};
 
@@ -1163,6 +1133,8 @@
     const hudEl = document.getElementById('hud');
     const crosshairEl = document.getElementById('crosshair');
     const vignetteEl = document.getElementById('vignette');
+    const hunterVisionEl = document.getElementById('hunterVision');
+    const stabFlashEl = document.getElementById('stabFlash');
     const minimapWrapEl = document.getElementById('minimapWrap');
     const minimapCanvas = document.getElementById('minimapCanvas');
     const minimapCtx = minimapCanvas.getContext('2d');
@@ -1189,6 +1161,8 @@
       resultTitleEl.textContent = title;
       resultDescEl.textContent = desc;
       resultOverlay.classList.remove('hidden');
+    }
+
     function createRemotePlayerMesh(isHunterLook = false) {
       if (isHunterLook) {
         return createMonster();
@@ -1208,7 +1182,6 @@
       return g;
     }
 
-    // Firebase 실시간 방 상태 수신
     function renderPartyList() {
       const list = document.getElementById('partyList');
       if (!list) return;
@@ -1231,17 +1204,15 @@
         const players = room.players || {};
         roomStateData = room.state || {};
 
-        // 방장 자동 위임: 남아 있는 플레이어 중 첫 번째 ID가 자동으로 방장 역할을 이어받음
+        // 방장 자동 위임
         const sortedIds = Object.keys(players).sort();
         if (sortedIds.length > 0) {
           isHost = (sortedIds[0] === myId);
         }
 
-        // 파티룸 명단 실시간 갱신
         partyMembers = sortedIds.map((id) => players[id].name || '플레이어');
         renderPartyList();
 
-        // 방장이 게임 시작을 눌렀을 때 다른 친구들도 동시에 진입
         if (roomStateData.mode) {
           gameMode = roomStateData.mode;
         }
@@ -1249,12 +1220,10 @@
           enterGameScene();
         }
 
-        // 내 역할(생존자 / 사냥꾼) 동기화
         if (players[myId] && players[myId].role) {
           myRole = players[myId].role;
         }
 
-        // 키패드 개수 / 탈출구 개방 동기화
         if (typeof roomStateData.keypadsDone === 'number' && roomStateData.keypadsDone > keypadsSolved) {
           keypadsSolved = roomStateData.keypadsDone;
           hudKeypadEl.textContent = `${keypadsSolved} / 3`;
@@ -1271,10 +1240,18 @@
 
         // 십자가 정지 시간 동기화
         if (roomStateData.freezeUntil && roomStateData.freezeUntil > Date.now()) {
-          monsterFreezeTimer = Math.max(monsterFreezeTimer, (roomStateData.freezeUntil - Date.now()) / 1000);
+          const left = (roomStateData.freezeUntil - Date.now()) / 1000;
+          monsterFreezeTimer = Math.max(monsterFreezeTimer, left);
+          // 사냥 모드에서 술래가 십자가에 맞았을 때 17초 정지 + 영어 3문제 팝업
+          if (gameMode === 'hunter' && myRole === 'hunter' && !hunterQuizActive && left > 0.5) {
+            hunterFreezeRemain = Math.max(hunterFreezeRemain, 17);
+            hunterQuizSolved = 0;
+            hunterQuizActive = true;
+            showAlert('✝ 십자가에 맞았습니다! 17초 정지! (영어 1문제당 5초 감소)');
+            openHunterUnfreezeQuiz();
+          }
         }
 
-        // 다른 플레이어 캐릭터 생성 / 이동 / 잡힘(사라짐) 처리
         Object.keys(players).forEach((pid) => {
           if (pid === myId) return;
           const p = players[pid];
@@ -1289,19 +1266,18 @@
           rp.targetX = p.x || 0;
           rp.targetZ = p.z || -4;
           rp.targetYaw = p.yaw || 0;
-          // 잡히거나 탈출한 플레이어는 다른 사람 화면에서 즉시 사라짐
           rp.mesh.visible = p.alive !== false && !p.escaped;
 
-          // [사냥 모드] 생존자가 플레이어 사냥꾼에게 가까이 닿으면 잡힘 컷신!
-          if (gameMode === 'hunter' && myRole === 'survivor' && p.role === 'hunter' && p.alive !== false && gameStarted && !gameOver && !catchCutsceneActive && !hidingVent) {
-            const dHunter = Math.hypot((p.x || 0) - myPos.x, (p.z || 0) - myPos.z);
-            if (dHunter < 1.8) {
-              startCatchCutscene();
+          // [사냥 / 스파이 모드] 시작 후 10초가 지나야 잡기 판정 활성
+          const elapsedNow = (performance.now() - gameStartMs) / 1000;
+          if ((gameMode === 'hunter' || gameMode === 'spy') && elapsedNow >= 10 && myRole === 'survivor' && (p.role === 'hunter' || p.role === 'spy') && p.alive !== false && gameStarted && !gameOver && !catchCutsceneActive && !hidingVent) {
+            const dEnemy = Math.hypot((p.x || 0) - myPos.x, (p.z || 0) - myPos.z);
+            if (dEnemy < 1.8) {
+              startCatchCutscene(gameMode === 'spy', { x: p.x || 0, z: p.z || -4 });
             }
           }
         });
 
-        // 방장이 아닌 플레이어는 방장이 계산한 괴물 위치 동기화 (생존 모드 전용)
         if (gameMode === 'survival' && !isHost && room.monster) {
           previewMonster.position.set(room.monster.x || 0, 0, room.monster.z || -4);
           previewMonster.rotation.y = room.monster.rotY || 0;
@@ -1315,7 +1291,6 @@
       });
     }
 
-    // 서랍 아이템 배분: 딱 1개에 십자가, 나머지 중 약 30%에 스태미나 회복(+40)
     function assignDrawerLoot() {
       const drawers = interactables.filter((it) => it.type === 'drawer');
       if (drawers.length === 0) return;
@@ -1333,41 +1308,96 @@
     }
     assignDrawerLoot();
 
-    // [내 화면 전용] 괴물에게 잡혔을 때 1인칭 컷신 시작 (마주 보기 -> 들림 -> 삼켜짐)
-    function startCatchCutscene() {
+    function startCatchCutscene(isSpy = false, attacker = null) {
       if (catchCutsceneActive || gameOver) return;
       catchCutsceneActive = true;
+      catchCutsceneMode = isSpy ? 'spy' : 'monster';
       catchCutsceneTime = 0;
       sfx.playCaught();
       document.exitPointerLock?.();
       promptEl.style.display = 'none';
-      // 다른 플레이어 화면에서는 내가 사라지도록 alive: false만 전송
       if (roomCode) updatePlayer(roomCode, getMyId(), { alive: false });
 
-      // 괴물을 플레이어 정면 1.6m 앞으로 위치시키고 서로 마주 보게 정렬
-      const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
-      previewMonster.position.set(
-        myPos.x + fwd.x * 1.6,
-        0,
-        myPos.z + fwd.z * 1.6
-      );
-      previewMonster.rotation.y = Math.atan2(myPos.x - previewMonster.position.x, myPos.z - previewMonster.position.z);
       catchStartPos.copy(myPos);
-
-      // 안전장치: 어떤 경우에도 1.45초 후에는 암전 및 결과 화면이 반드시 표시되도록 보장
-      setTimeout(() => {
-        if (!gameOver) {
-          catchCutsceneActive = false;
-          blackoutOverlayEl.style.opacity = '1';
-          showResult('괴물에게 잡혔습니다!', '다음에는 십자가나 옷장을 활용해 보세요.');
-        }
-      }, 1450);
+      if (isSpy && attacker) {
+        catchAttackerPos.set(attacker.x, 1.55, attacker.z);
+        setTimeout(() => {
+          if (!gameOver) {
+            catchCutsceneActive = false;
+            stabFlashEl.style.opacity = '0';
+            blackoutOverlayEl.style.opacity = '1';
+            showResult('스파이에게 당했습니다!', '가까이 다가온 동료가 스파이였습니다...');
+          }
+        }, 1500);
+      } else {
+        const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+        previewMonster.position.set(myPos.x + fwd.x * 1.6, 0, myPos.z + fwd.z * 1.6);
+        previewMonster.rotation.y = Math.atan2(myPos.x - previewMonster.position.x, myPos.z - previewMonster.position.z);
+        setTimeout(() => {
+          if (!gameOver) {
+            catchCutsceneActive = false;
+            blackoutOverlayEl.style.opacity = '1';
+            showResult('괴물에게 잡혔습니다!', '다음에는 십자가나 옷장을 활용해 보세요.');
+          }
+        }, 1450);
+      }
     }
 
     function showAlert(msg) {
       alertBanner.textContent = msg;
       alertBanner.style.display = 'block';
       setTimeout(() => { alertBanner.style.display = 'none'; }, 3200);
+    }
+
+    // [사냥 모드 술래 전용] 십자가 17초 정지 시 영어 문제 3개 (1문제당 5초 감소)
+    function openHunterUnfreezeQuiz() {
+      document.exitPointerLock?.();
+      const useGrammar = Math.random() < 0.35;
+      let qObj;
+      if (useGrammar) {
+        const g = GRAMMAR_QUESTIONS[Math.floor(Math.random() * GRAMMAR_QUESTIONS.length)];
+        qObj = { title: `십자가 정지 해제 (${hunterQuizSolved}/3)`, q: g.q, choices: g.choices, a: g.a };
+      } else {
+        const idx = Math.floor(Math.random() * VOCAB_DATA.length);
+        const [word, meaning] = VOCAB_DATA[idx];
+        const choices = [meaning];
+        while (choices.length < 4) {
+          const m = VOCAB_DATA[Math.floor(Math.random() * VOCAB_DATA.length)][1];
+          if (!choices.includes(m)) choices.push(m);
+        }
+        choices.sort(() => Math.random() - 0.5);
+        qObj = { title: `십자가 정지 해제 (${hunterQuizSolved}/3)`, q: `"${word}" 의 뜻은?`, choices, a: choices.indexOf(meaning) };
+      }
+      document.getElementById('quizTitle').textContent = qObj.title;
+      document.getElementById('quizQuestion').textContent = qObj.q;
+      document.getElementById('quizFeedback').textContent = `남은 정지 시간: ${Math.ceil(hunterFreezeRemain)}초 (정답 시 -5초)`;
+      const box = document.getElementById('quizChoices');
+      box.innerHTML = '';
+      qObj.choices.forEach((choice, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-choice';
+        btn.textContent = choice;
+        btn.onclick = () => {
+          if (i === qObj.a) {
+            sfx.playSuccess();
+            hunterQuizSolved++;
+            hunterFreezeRemain = Math.max(0, hunterFreezeRemain - 5);
+            if (hunterQuizSolved >= 3 || hunterFreezeRemain <= 0) {
+              hunterQuizActive = false;
+              quizOverlay.classList.add('hidden');
+              canvas.requestPointerLock?.();
+              showAlert('3문제 완료! 정지 시간이 단축되었습니다!');
+            } else {
+              openHunterUnfreezeQuiz();
+            }
+          } else {
+            sfx.playWrong();
+            document.getElementById('quizFeedback').textContent = `오답! 남은 정지 시간: ${Math.ceil(hunterFreezeRemain)}초`;
+          }
+        };
+        box.appendChild(btn);
+      });
+      quizOverlay.classList.remove('hidden');
     }
 
     function openKeypadQuiz(kp) {
@@ -1448,7 +1478,6 @@
       canvas.requestPointerLock?.();
     };
 
-    // 로비 / 파티룸 / 모드 설정 버튼 이벤트
     function makeRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -1481,6 +1510,7 @@
       lobbyOverlay.classList.add('hidden');
       partyOverlay.classList.remove('hidden');
     };
+
     function enterGameScene() {
       sfx.init();
       partyOverlay.classList.add('hidden');
@@ -1489,7 +1519,27 @@
       hudEl.style.display = 'flex';
       crosshairEl.style.display = 'block';
       vignetteEl.style.display = 'block';
-    // 모드 선택 버튼 클릭 처리
+      minimapWrapEl.style.display = 'block';
+      statusHudEl.style.display = 'flex';
+      ambientLight.intensity = 0.24;
+      scene.fog.density = 0.088;
+      flashlight.intensity = 2.6;
+      previewMonster.visible = false;
+      gameStartMs = performance.now();
+      gameStarted = true;
+      roleRevealed = false;
+      hunterFreezeRemain = 0;
+      hunterQuizActive = false;
+      hunterQuizSolved = 0;
+      hunterVisionEl.style.display = 'none';
+      if (gameMode === 'spy') {
+        showAlert('스파이 모드 시작! 10초 뒤 역할이 공개됩니다.');
+      } else if (gameMode === 'hunter') {
+        showAlert('사냥 모드 시작! 술래는 10초 뒤부터 움직일 수 있습니다.');
+      }
+      canvas.requestPointerLock?.();
+    }
+
     document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.classList.remove('selected'));
@@ -1500,12 +1550,11 @@
 
     document.getElementById('startGameBtn').onclick = () => {
       if (roomCode && isHost) {
-        if (gameMode === 'hunter' && Object.keys(remotePlayers).length > 0) {
-          // 사냥 모드: 방장 + 참가자 중 1명을 랜덤 사냥꾼으로 지정
+        if ((gameMode === 'hunter' || gameMode === 'spy') && Object.keys(remotePlayers).length > 0) {
           const allIds = [getMyId(), ...Object.keys(remotePlayers)];
-          const hunterId = allIds[Math.floor(Math.random() * allIds.length)];
+          const pickedId = allIds[Math.floor(Math.random() * allIds.length)];
           allIds.forEach((id) => {
-            updatePlayer(roomCode, id, { role: id === hunterId ? 'hunter' : 'survivor' });
+            updatePlayer(roomCode, id, { role: id === pickedId ? gameMode : 'survivor' });
           });
         }
         updateRoomState(roomCode, { started: true, mode: gameMode, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
@@ -1535,7 +1584,6 @@
       partyOverlay.classList.remove('hidden');
     };
 
-    // 마우스 클릭 & 시점 회전 (환풍구 안에서는 정면 고정)
     canvas.addEventListener('click', () => {
       if (!gameStarted) return;
       if (!quizOverlay.classList.contains('hidden') || !noteOverlay.classList.contains('hidden')) return;
@@ -1549,11 +1597,11 @@
         pitch = Math.max(-Math.PI / 2.6, Math.min(Math.PI / 2.6, pitch));
       }
     });
+
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
       if (!gameStarted) return;
       if (e.code === 'KeyE') {
-        // 이미 환풍구 안에 숨어 있다면 밖으로 나오기
         if (hidingVent) {
           sfx.playInteract();
           hidingVent.isOpen = false;
@@ -1570,7 +1618,6 @@
             savedVentPos.copy(myPos);
             hidingVent = target;
             target.isOpen = true;
-            // 벽을 뚫지 않도록 환풍구 바로 앞 낮은 위치에 카메라를 두고 창살 오버레이 표시
             myPos.set(
               target.group.position.x + target.dc * 0.45,
               0.55,
@@ -1598,7 +1645,7 @@
                 hasCross = true;
                 crossBadgeEl.style.display = 'block';
                 sfx.playSuccess();
-                showAlert('✝ 십자가를 발견했습니다! [F] 키로 괴물을 5초간 정지시킬 수 있습니다!');
+                showAlert('✝ 십자가를 발견했습니다! [F] 키로 술래/괴물을 정지시킬 수 있습니다!');
               } else if (target.loot === 'stamina') {
                 stamina = Math.min(100, stamina + 40);
                 sfx.playSuccess();
@@ -1608,27 +1655,24 @@
               }
             }
           } else {
-            // 옷장도 직접 걸어 들어가고 문만 열기 / 닫기
             sfx.playInteract();
             target.isOpen = !target.isOpen;
           }
         }
       }
-      // [십자가 사용] F키를 누르면 황금빛 섬광과 함께 괴물을 5초 동안 정지!
-      if (e.code === 'KeyF' && hasCross && monsterSpawned && !gameOver) {
+      if (e.code === 'KeyF' && hasCross && !gameOver) {
         hasCross = false;
         crossBadgeEl.style.display = 'none';
-        monsterFreezeTimer = 5.0;
-        if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + 5000 });
+        const freezeSec = gameMode === 'hunter' ? 17 : 5;
+        monsterFreezeTimer = freezeSec;
+        if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
         sfx.playSuccess();
         flashOverlayEl.style.opacity = '0.9';
         setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-        showAlert('✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+        showAlert(gameMode === 'hunter' ? '✝ 십자가 발동! 술래가 17초간 정지했습니다!' : '✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
       }
-      // [테스트용] T키를 누르면 괴물을 내 바로 앞(복도 정중앙)으로 소환
       if (e.code === 'KeyT' && monsterSpawned && !gameOver) {
         const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-        // 벽 속에 스폰되지 않도록 5m -> 4m -> 3m -> 2m 순서로 빈 칸의 정중앙 확인
         let placed = false;
         for (const dist of [5.0, 4.0, 3.0, 2.0]) {
           const sx = myPos.x + fwd.x * dist;
@@ -1655,9 +1699,11 @@
         showAlert('[테스트] 괴물을 앞 복도로 불렀습니다! (배회 중)');
       }
     });
+
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
     });
+
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -1670,7 +1716,6 @@
         new THREE.Vector3(0.65, 1.6, 0.65)
       );
       if (walls.some((w) => w.intersectsBox(box))) return true;
-      // 옷장 문이 닫혀 있을 때는 문 앞 진입 차단
       return interactables.some((it) =>
         (it.type === 'locker' && !it.isOpen && it.doorBox.intersectsBox(box)) ||
         (it.type === 'exit' && !it.isOpen && it.exitBox.intersectsBox(box))
@@ -1690,13 +1735,12 @@
       return best;
     }
 
-    // 내 주변만 보여주는 미니맵 (벽과 통로만 표시, 가구·키패드 표시 없음)
     function drawMinimap() {
       const w = minimapCanvas.width;
       const h = minimapCanvas.height;
       const cx = w / 2;
       const cy = h / 2;
-      const viewRadiusCells = 2.6; // 내 주변 반경 약 5x5칸만 표시
+      const viewRadiusCells = 2.6;
       const pxPerCell = w / (viewRadiusCells * 2);
 
       minimapCtx.fillStyle = '#0c0a04';
@@ -1718,7 +1762,6 @@
         }
       }
 
-      // 내 위치 + 시선 방향 삼각형
       minimapCtx.save();
       minimapCtx.translate(cx, cy);
       minimapCtx.rotate(-yaw);
@@ -1731,8 +1774,7 @@
       minimapCtx.fill();
       minimapCtx.restore();
 
-      // [테스트용] 미니맵에 괴물 위치(빨간 점) 표시
-      if (monsterSpawned) {
+      if (monsterSpawned && gameMode === 'survival') {
         const mCol = previewMonster.position.x / CELL + W / 2;
         const mRow = previewMonster.position.z / CELL + H / 2;
         if (Math.abs(mRow - playerRow) <= viewRadiusCells + 0.5 &&
@@ -1755,13 +1797,10 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // 로비 / 파티룸 / 모드 선택 중: 백룸 복도를 천천히 비추며 조명 깜빡임 연출
       if (!gameStarted) {
         const t = now * 0.001;
-        // 로비에서는 복도와 가구가 선명하게 보이도록 밝게 유지
         ambientLight.intensity = 0.95;
         scene.fog.density = 0.04;
-        // 복도가 길게 뻗어 보이는 구도 (x=4, z=-22 ~ 남쪽 방향)
         camera.position.set(4 + Math.sin(t * 0.25) * 0.35, 1.65, -20 + Math.cos(t * 0.2) * 0.3);
         camera.rotation.set(-0.02, Math.PI + Math.sin(t * 0.18) * 0.18, 0, 'YXZ');
         for (let i = 0; i < ceilingLights.length; i++) {
@@ -1772,20 +1811,61 @@
         return;
       }
 
-      // 인게임 상단 타이머 갱신 (3분 카운트다운)
       const elapsedSec = (now - gameStartMs) / 1000;
       const remain = Math.max(0, 180 - elapsedSec);
       const mm = String(Math.floor(remain / 60)).padStart(2, '0');
       const ss = String(Math.floor(remain % 60)).padStart(2, '0');
       hudTimerEl.textContent = `${mm}:${ss}`;
 
+      // [스파이 모드] 10초 뒤 각자 역할 공개
+      if (gameMode === 'spy' && !roleRevealed && elapsedSec >= 10) {
+        roleRevealed = true;
+        showAlert(myRole === 'spy' ? '당신의 역할은 [스파이]입니다! 생존자를 기습하세요!' : '당신의 역할은 [생존자]입니다! 스파이를 조심하세요!');
+      }
+
+      // [사냥 모드] 술래(사냥꾼) 전용 붉은 시야 필터 표시
+      hunterVisionEl.style.display = (gameMode === 'hunter' && myRole === 'hunter') ? 'block' : 'none';
+
+      // [사냥 모드] 술래 십자가 17초 정지 카운트다운
+      if (hunterFreezeRemain > 0) {
+        hunterFreezeRemain = Math.max(0, hunterFreezeRemain - dt);
+        if (hunterFreezeRemain <= 0 && hunterQuizActive) {
+          hunterQuizActive = false;
+          quizOverlay.classList.add('hidden');
+          canvas.requestPointerLock?.();
+          showAlert('정지가 해제되었습니다!');
+        }
+      }
+
       if (remain <= 0 && !gameOver && !catchCutsceneActive) {
         showResult('시간 종료!', '제한 시간 3분 안에 탈출하지 못했습니다.');
       }
 
-      // [내 화면 전용] 괴물에게 잡혔을 때 1인칭 컷신 재생
       if (catchCutsceneActive) {
         catchCutsceneTime += dt;
+        if (catchCutsceneMode === 'spy') {
+          if (catchCutsceneTime < 0.45) {
+            const p = catchCutsceneTime / 0.45;
+            camera.position.lerpVectors(catchStartPos, catchAttackerPos, p * 0.7);
+            camera.lookAt(catchAttackerPos.x, 1.5, catchAttackerPos.z);
+          } else if (catchCutsceneTime < 0.7) {
+            stabFlashEl.style.opacity = '0.9';
+            camera.rotation.z = 0.14;
+          } else if (catchCutsceneTime < 1.35) {
+            const p = (catchCutsceneTime - 0.7) / 0.65;
+            stabFlashEl.style.opacity = String(Math.max(0, 0.9 - p));
+            camera.position.y = THREE.MathUtils.lerp(1.55, 0.35, p);
+            camera.rotation.z = THREE.MathUtils.lerp(0.14, 0.95, p);
+            blackoutOverlayEl.style.opacity = String(Math.min(1, p * 1.4));
+          } else {
+            catchCutsceneActive = false;
+            stabFlashEl.style.opacity = '0';
+            blackoutOverlayEl.style.opacity = '1';
+            showResult('스파이에게 당했습니다!', '가까이 다가온 동료가 스파이였습니다...');
+          }
+          renderer.render(scene, camera);
+          return;
+        }
         const mPos = previewMonster.position;
         const ud = previewMonster.userData;
         if (ud && ud.lArm) {
@@ -1794,7 +1874,6 @@
           ud.lowerJaw.position.y = -0.14;
           ud.mouthBg.scale.y = 2.1;
         }
-        // 0~0.6초: 마주 보며 번쩍 들림 / 0.6~1.35초: 입 속으로 확 끌려가며 암전
         if (catchCutsceneTime < 0.6) {
           const p = catchCutsceneTime / 0.6;
           camera.position.lerpVectors(
@@ -1817,7 +1896,6 @@
           blackoutOverlayEl.style.opacity = '1';
           showResult('괴물에게 잡혔습니다!', '다음에는 십자가나 옷장을 활용해 보세요.');
         }
-        // 컷신 중 손전등이 괴물 얼굴을 정확히 비추도록 설정
         flashlight.position.copy(camera.position);
         flashlight.target.position.set(mPos.x, 2.3, mPos.z);
         flashlight.intensity = 4.2;
@@ -1825,9 +1903,10 @@
         return;
       }
 
-      // 이동 (환풍구 안에서만 이동 불가, 옷장 안에서는 직접 이동)
+      // 이동 (사냥 모드 술래는 시작 후 10초 동안 이동 불가 + 십자가 정지 시 이동 불가)
+      const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0));
       let fwd = 0, right = 0;
-      if (!hidingVent) {
+      if (!hidingVent && !hunterLocked) {
         if (keys['KeyW']) fwd += 1;
         if (keys['KeyS']) fwd -= 1;
         if (keys['KeyA']) right -= 1;
@@ -1843,13 +1922,25 @@
       }
       staminaBarEl.style.width = `${stamina}%`;
 
+      if (gameMode === 'hunter' && myRole === 'hunter') {
+        sfx.breathTimer += dt;
+        if (sfx.breathTimer > 1.8) {
+          sfx.breathTimer = 0;
+          sfx.playMonsterBreath(1);
+        }
+      }
+
       if (isMoving) {
         const baseSpeed = isRunning ? 6.0 : 3.6;
         const speed = (gameMode === 'hunter' && myRole === 'hunter') ? baseSpeed * 1.15 : baseSpeed;
         sfx.stepTimer += dt;
         if (sfx.stepTimer > (isRunning ? 0.27 : 0.48)) {
           sfx.stepTimer = 0;
-          sfx.playFootstep(isRunning);
+          if (gameMode === 'hunter' && myRole === 'hunter') {
+            sfx.playMonsterStep(1);
+          } else {
+            sfx.playFootstep(isRunning);
+          }
         }
         const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -1859,19 +1950,16 @@
           .normalize()
           .multiplyScalar(speed * dt);
 
-        // X축 / Z축 분리 충돌 체크 (벽이나 가구에 부드럽게 미끄러짐)
         const nextX = myPos.clone().add(new THREE.Vector3(move.x, 0, 0));
         if (!collides(nextX)) myPos.x = nextX.x;
         const nextZ = myPos.clone().add(new THREE.Vector3(0, 0, move.z));
         if (!collides(nextZ)) myPos.z = nextZ.z;
       }
 
-      // 눈높이 부드럽게 전환 (서 있음 1.55 / 환풍구 0.55)
       myPos.y += (targetEyeY - myPos.y) * Math.min(1, dt * 8);
       camera.position.copy(myPos);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
 
-      // 손전등이 시선을 따라감
       const lookDir = new THREE.Vector3(
         -Math.sin(yaw) * Math.cos(pitch),
         Math.sin(pitch),
@@ -1880,23 +1968,20 @@
       flashlight.position.copy(myPos);
       flashlight.target.position.copy(myPos).add(lookDir.multiplyScalar(8));
 
-      // 인게임 천장 형광등 불규칙 깜빡임 (공포 연출)
       const tNow = now * 0.001;
       for (let i = 0; i < ceilingLights.length; i++) {
         const flicker = Math.sin(tNow * 14 + i * 3.1) * Math.sin(tNow * 31 + i * 6.3);
         ceilingLights[i].intensity = flicker > 0.78 ? 0.08 : 0.75;
       }
 
-      // 내 주변 미니맵 갱신
       drawMinimap();
 
-      // 멀티플레이 위치 동기화 (0.1초마다 전송) & 다른 플레이어 보간 이동
       if (roomCode && gameStarted) {
         netSyncTimer += dt;
         if (netSyncTimer >= 0.1) {
           netSyncTimer = 0;
           updatePlayer(roomCode, getMyId(), { x: myPos.x, z: myPos.z, yaw });
-          if (isHost && monsterSpawned) {
+          if (isHost && monsterSpawned && gameMode === 'survival') {
             updateMonster(roomCode, {
               x: previewMonster.position.x,
               z: previewMonster.position.z,
@@ -1913,9 +1998,6 @@
         });
       }
 
-      // -----------------------------------------
-      // 괴물 10초 카운트다운 스폰 & AI 배회/추격/강제 해제 (생존 모드 전용)
-      // -----------------------------------------
       if (!gameOver && gameMode === 'survival') {
         if (!monsterSpawned) {
           const leftSec = Math.ceil(10 - elapsedSec);
@@ -1931,24 +2013,20 @@
             showAlert('괴물이 나타났습니다! 도망치세요!');
           }
         } else {
-          // 플레이어가 현재 옷장 안에 숨어 있는지 확인
           const hidingLocker = interactables.find(
             (it) => it.type === 'locker' && !it.isOpen && it.insideBox.containsPoint(myPos)
           );
           const isPlayerHidden = !!hidingVent || !!hidingLocker;
           const seesPlayer = !isPlayerHidden && canMonsterSeePlayer();
 
-          // 시야에 들어오면 즉시 추격 모드
           if (seesPlayer) {
             if (monsterState !== 'chase') {
-              // 평소 배회하다가 플레이어를 '처음 발견'하는 순간 울음소리 재생!
               const findDist = previewMonster.position.distanceTo(myPos);
               sfx.playMonsterGrowl(findDist, true);
             }
             monsterState = 'chase';
             monsterLostTimer = 0;
           } else if (monsterState === 'chase') {
-            // 추격 중에 괴물과 7m 이내로 아주 가까운 상태에서 숨은 걸 본 경우에만 강제로 열기!
             const distToHiding = previewMonster.position.distanceTo(myPos);
             if (isPlayerHidden && distToHiding < 7.0 && canMonsterSeePlayer()) {
               if (hidingVent) {
@@ -1964,7 +2042,6 @@
               }
             } else {
               monsterLostTimer += dt;
-              // 플레이어에게 유리하도록 2.5초만 시야에서 벗어나도 추격 해제
               if (monsterLostTimer > 2.5) {
                 monsterState = 'patrol';
                 monsterTarget = pickNextNeighborCell(previewMonster.position);
@@ -1972,7 +2049,6 @@
             }
           }
 
-          // 목표 지점 및 속도 결정 (평소 0.9배, 추격 1.2배)
           const goal = monsterState === 'chase' ? myPos : (monsterTarget || pickNextNeighborCell(previewMonster.position));
           const speed = monsterState === 'chase' ? MONSTER_CHASE_SPEED : MONSTER_PATROL_SPEED;
           const toGoal = new THREE.Vector3(goal.x - previewMonster.position.x, 0, goal.z - previewMonster.position.z);
@@ -1994,7 +2070,6 @@
               const movedZ = !monsterCollides(nextZ);
               if (movedZ) previewMonster.position.z = nextZ.z;
 
-              // 제자리에서 벽에 비비는 현상 방지 (0.7초 이상 거의 안 움직였으면 즉시 다른 인접 칸으로 변경)
               if (monsterState === 'patrol') {
                 if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
                   monsterStuckTimer += dt;
@@ -2009,11 +2084,9 @@
               }
             }
 
-            // 진행 방향 바라보기
             previewMonster.rotation.y = Math.atan2(toGoal.x, toGoal.z);
           }
 
-          // 관절 애니메이션: 평소(걷기) vs 추격(양팔 들고 입 벌리고 달리기)
           const ud = previewMonster.userData;
           if (ud && ud.lArm && monsterFreezeTimer <= 0) {
             const tAnim = now * 0.001 * (monsterState === 'chase' ? 14 : 6);
@@ -2022,13 +2095,11 @@
             ud.rLeg.rotation.x = -0.12 - legSwing;
 
             if (monsterState === 'chase') {
-              // 양팔을 앞으로 번쩍 들고 입(아랫턱)을 크게 벌림
               ud.lArm.rotation.x = -1.65 + Math.sin(tAnim) * 0.15;
               ud.rArm.rotation.x = -1.65 - Math.sin(tAnim) * 0.15;
               ud.lowerJaw.position.y = -0.095;
               ud.mouthBg.scale.y = 1.65;
             } else {
-              // 평소에는 팔을 흔들며 걷고 입을 닫음
               ud.lArm.rotation.x = -0.15 - legSwing * 0.6;
               ud.rArm.rotation.x = -0.15 + legSwing * 0.6;
               ud.lowerJaw.position.y = 0;
@@ -2036,14 +2107,12 @@
             }
           }
 
-          // 플레이어와 괴물 사이의 거리 계산 (3D 거리 + 수평 XZ 거리)
           const distPlayer = previewMonster.position.distanceTo(myPos);
           const distXZ = Math.hypot(
             previewMonster.position.x - myPos.x,
             previewMonster.position.z - myPos.z
           );
 
-          // 거리 기반 괴물 소리 (발소리/숨소리/울음소리/심장박동)
           sfx.monsterTimer += dt;
           const stepGap = monsterState === 'chase' ? 0.36 : 0.72;
           if (sfx.monsterTimer > stepGap) {
@@ -2053,13 +2122,11 @@
 
           sfx.breathTimer += dt;
           if (monsterState === 'patrol') {
-            // 평소 배회할 때는 숨소리 재생
             if (sfx.breathTimer > 1.8) {
               sfx.breathTimer = 0;
               sfx.playMonsterBreath(distPlayer);
             }
           } else if (monsterState === 'chase') {
-            // 추격할 때는 일정 간격으로 울음소리 재생
             if (sfx.breathTimer > 2.2) {
               sfx.breathTimer = 0;
               sfx.playMonsterGrowl(distPlayer, true);
@@ -2074,19 +2141,17 @@
               sfx.playHeartbeat(distPlayer);
             }
           }
+
           if (distXZ < 1.65 && !hidingVent && !catchCutsceneActive) {
-            startCatchCutscene();
+            startCatchCutscene(false);
           }
         }
-      } else if (gameMode === 'hunter') {
-        // 사냥 모드에서는 AI 괴물을 숨기고 플레이어 사냥꾼이 직접 추격함
+      } else if (gameMode === 'hunter' || gameMode === 'spy') {
         previewMonster.visible = false;
         cdSprite.visible = false;
       }
 
-      // 옷장·서랍·환풍구 열림/닫힘 부드러운 애니메이션 + 키패드 색상 토글
       for (const it of interactables) {
-        // 플레이어가 옷장 안에 들어와서 문을 닫았을 때 문이 살짝 덜 닫힌 상태(0.09) 유지
         const isInsideLocker = it.type === 'locker' && it.insideBox.containsPoint(myPos);
         const targetVal = it.isOpen ? 1 : (isInsideLocker ? 0.09 : 0);
         it.progress += (targetVal - it.progress) * Math.min(1, dt * 7);
@@ -2106,7 +2171,6 @@
         }
       }
 
-      // 상호작용 안내 표시
       const near = findNearestInteractable();
       if (hidingVent) {
         promptEl.style.display = 'block';
