@@ -399,7 +399,7 @@
       <p class="sub">플레이할 모드를 선택하세요</p>
       <div class="mode-grid">
         <button class="mode-btn selected" data-mode="survival">생존 모드 — AI 괴물을 피해 탈출</button>
-        <button class="mode-btn" disabled>사냥 모드 — 준비 중</button>
+        <button class="mode-btn" data-mode="hunter">사냥 모드 — 플레이어 1명이 괴물이 되어 추격</button>
         <button class="mode-btn" disabled>스파이 모드 — 준비 중</button>
       </div>
       <div class="row-2">
@@ -1145,6 +1145,8 @@
     // 8-1. 로비 / 파티룸 / 모드 설정 상태 관리
     // -----------------------------------------
     let gameStarted = false;
+    let gameMode = 'survival';
+    let myRole = 'survivor'; // 'survivor' | 'hunter'
     let roomCode = '';
     let partyMembers = [];
     let gameStartMs = 0;
@@ -1187,10 +1189,10 @@
       resultTitleEl.textContent = title;
       resultDescEl.textContent = desc;
       resultOverlay.classList.remove('hidden');
-    }
-
-    // 다른 플레이어용 심플 3D 인간형 캐릭터 생성
-    function createRemotePlayerMesh() {
+    function createRemotePlayerMesh(isHunterLook = false) {
+      if (isHunterLook) {
+        return createMonster();
+      }
       const g = new THREE.Group();
       const mat = new THREE.MeshLambertMaterial({ color: 0x70a1ff });
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.32), mat);
@@ -1240,8 +1242,16 @@
         renderPartyList();
 
         // 방장이 게임 시작을 눌렀을 때 다른 친구들도 동시에 진입
+        if (roomStateData.mode) {
+          gameMode = roomStateData.mode;
+        }
         if (roomStateData.started && !gameStarted) {
           enterGameScene();
+        }
+
+        // 내 역할(생존자 / 사냥꾼) 동기화
+        if (players[myId] && players[myId].role) {
+          myRole = players[myId].role;
         }
 
         // 키패드 개수 / 탈출구 개방 동기화
@@ -1268,10 +1278,12 @@
         Object.keys(players).forEach((pid) => {
           if (pid === myId) return;
           const p = players[pid];
-          if (!remotePlayers[pid]) {
-            const mesh = createRemotePlayerMesh();
+          const isHunterLook = (gameMode === 'hunter' && p.role === 'hunter');
+          if (!remotePlayers[pid] || remotePlayers[pid].isHunterLook !== isHunterLook) {
+            if (remotePlayers[pid]) scene.remove(remotePlayers[pid].mesh);
+            const mesh = createRemotePlayerMesh(isHunterLook);
             scene.add(mesh);
-            remotePlayers[pid] = { mesh, targetX: p.x || 0, targetZ: p.z || -4, targetYaw: p.yaw || 0 };
+            remotePlayers[pid] = { mesh, isHunterLook, targetX: p.x || 0, targetZ: p.z || -4, targetYaw: p.yaw || 0 };
           }
           const rp = remotePlayers[pid];
           rp.targetX = p.x || 0;
@@ -1279,18 +1291,18 @@
           rp.targetYaw = p.yaw || 0;
           // 잡히거나 탈출한 플레이어는 다른 사람 화면에서 즉시 사라짐
           rp.mesh.visible = p.alive !== false && !p.escaped;
-        });
 
-        // 방을 나간 플레이어 제거
-        Object.keys(remotePlayers).forEach((pid) => {
-          if (!players[pid]) {
-            scene.remove(remotePlayers[pid].mesh);
-            delete remotePlayers[pid];
+          // [사냥 모드] 생존자가 플레이어 사냥꾼에게 가까이 닿으면 잡힘 컷신!
+          if (gameMode === 'hunter' && myRole === 'survivor' && p.role === 'hunter' && p.alive !== false && gameStarted && !gameOver && !catchCutsceneActive && !hidingVent) {
+            const dHunter = Math.hypot((p.x || 0) - myPos.x, (p.z || 0) - myPos.z);
+            if (dHunter < 1.8) {
+              startCatchCutscene();
+            }
           }
         });
 
-        // 방장이 아닌 플레이어는 방장이 계산한 괴물 위치 동기화
-        if (!isHost && room.monster) {
+        // 방장이 아닌 플레이어는 방장이 계산한 괴물 위치 동기화 (생존 모드 전용)
+        if (gameMode === 'survival' && !isHost && room.monster) {
           previewMonster.position.set(room.monster.x || 0, 0, room.monster.z || -4);
           previewMonster.rotation.y = room.monster.rotY || 0;
           if (room.monster.spawned && !monsterSpawned) {
@@ -1477,26 +1489,26 @@
       hudEl.style.display = 'flex';
       crosshairEl.style.display = 'block';
       vignetteEl.style.display = 'block';
-      minimapWrapEl.style.display = 'block';
-      statusHudEl.style.display = 'flex';
-      ambientLight.intensity = 0.22;
-      scene.fog.density = 0.105;
-      flashlight.intensity = 2.6;
-      gameStartMs = performance.now();
-      gameStarted = true;
-      gameOver = false;
-      monsterSpawned = false;
-      monsterState = 'patrol';
-      monsterLostTimer = 0;
-      previewMonster.visible = false;
-      cdSprite.visible = true;
-      updateCountdownSprite(10);
-      canvas.requestPointerLock?.();
-    }
+    // 모드 선택 버튼 클릭 처리
+    document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        gameMode = btn.dataset.mode;
+      };
+    });
 
     document.getElementById('startGameBtn').onclick = () => {
       if (roomCode && isHost) {
-        updateRoomState(roomCode, { started: true, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
+        if (gameMode === 'hunter' && Object.keys(remotePlayers).length > 0) {
+          // 사냥 모드: 방장 + 참가자 중 1명을 랜덤 사냥꾼으로 지정
+          const allIds = [getMyId(), ...Object.keys(remotePlayers)];
+          const hunterId = allIds[Math.floor(Math.random() * allIds.length)];
+          allIds.forEach((id) => {
+            updatePlayer(roomCode, id, { role: id === hunterId ? 'hunter' : 'survivor' });
+          });
+        }
+        updateRoomState(roomCode, { started: true, mode: gameMode, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
       }
       enterGameScene();
     };
@@ -1832,7 +1844,8 @@
       staminaBarEl.style.width = `${stamina}%`;
 
       if (isMoving) {
-        const speed = isRunning ? 6.0 : 3.6;
+        const baseSpeed = isRunning ? 6.0 : 3.6;
+        const speed = (gameMode === 'hunter' && myRole === 'hunter') ? baseSpeed * 1.15 : baseSpeed;
         sfx.stepTimer += dt;
         if (sfx.stepTimer > (isRunning ? 0.27 : 0.48)) {
           sfx.stepTimer = 0;
@@ -1901,9 +1914,9 @@
       }
 
       // -----------------------------------------
-      // 괴물 10초 카운트다운 스폰 & AI 배회/추격/강제 해제
+      // 괴물 10초 카운트다운 스폰 & AI 배회/추격/강제 해제 (생존 모드 전용)
       // -----------------------------------------
-      if (!gameOver) {
+      if (!gameOver && gameMode === 'survival') {
         if (!monsterSpawned) {
           const leftSec = Math.ceil(10 - elapsedSec);
           if (leftSec > 0) {
@@ -2065,6 +2078,10 @@
             startCatchCutscene();
           }
         }
+      } else if (gameMode === 'hunter') {
+        // 사냥 모드에서는 AI 괴물을 숨기고 플레이어 사냥꾼이 직접 추격함
+        previewMonster.visible = false;
+        cdSprite.visible = false;
       }
 
       // 옷장·서랍·환풍구 열림/닫힘 부드러운 애니메이션 + 키패드 색상 토글
