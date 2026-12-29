@@ -1517,30 +1517,6 @@
       partyOverlay.classList.remove('hidden');
     };
 
-    document.getElementById('startGameBtn').onclick = () => {
-      sfx.init();
-      modeOverlay.classList.add('hidden');
-      infoEl.style.display = 'block';
-      hudEl.style.display = 'flex';
-      crosshairEl.style.display = 'block';
-      vignetteEl.style.display = 'block';
-      minimapWrapEl.style.display = 'block';
-      statusHudEl.style.display = 'flex';
-      ambientLight.intensity = 0.22;
-      scene.fog.density = 0.105;
-      flashlight.intensity = 2.6;
-      gameStartMs = performance.now();
-      gameStarted = true;
-      gameOver = false;
-      monsterSpawned = false;
-      monsterState = 'patrol';
-      monsterLostTimer = 0;
-      previewMonster.visible = false;
-      cdSprite.visible = true;
-      updateCountdownSprite(10);
-      canvas.requestPointerLock?.();
-    };
-
     // 마우스 클릭 & 시점 회전 (환풍구 안에서는 정면 고정)
     canvas.addEventListener('click', () => {
       if (!gameStarted) return;
