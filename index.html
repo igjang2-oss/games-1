@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 1.7v</title>
+  <title>백룸 3D 맵 — 1.8v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,7 +418,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.7v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.8v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -466,7 +466,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (1.7v)</strong><br />
+    <strong>백룸 3D 맵 (1.8v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -476,7 +476,7 @@
   <div id="hud">
     <span class="timer" id="hudTimer">03:00</span>
     <span class="sep">|</span>
-    <span>키패드: <strong id="hudKeypad">0 / 3</strong></span>
+    <span>키패드: <strong id="hudKeypad">0 / 4</strong></span>
     <span class="sep">|</span>
     <span id="hudRoom">------</span>
   </div>
@@ -606,7 +606,12 @@
       { q: 'Can you ___ me with my homework?', choices: ['help', 'helps', 'helped', 'helping'], a: 0 },
       { q: 'This bag is ___ than that one.', choices: ['big', 'bigger', 'biggest', 'more big'], a: 1 },
       { q: 'My sister is good ___ English.', choices: ['in', 'on', 'at', 'to'], a: 2 },
-      { q: 'Look! The bird is ___ in the sky.', choices: ['fly', 'flies', 'flew', 'flying'], a: 3 }
+      { q: 'Look! The bird is ___ in the sky.', choices: ['fly', 'flies', 'flew', 'flying'], a: 3 },
+      { q: 'If it ___ tomorrow, we will stay home.', choices: ['rain', 'rains', 'rained', 'will rain'], a: 1 },
+      { q: 'I have ___ in Seoul for five years.', choices: ['live', 'lived', 'living', 'lives'], a: 1 },
+      { q: 'The book was ___ by a famous writer.', choices: ['write', 'wrote', 'written', 'writing'], a: 2 },
+      { q: 'She asked me ___ the window.', choices: ['open', 'to open', 'opening', 'opened'], a: 1 },
+      { q: 'This is the ___ movie I have ever seen.', choices: ['good', 'better', 'best', 'most good'], a: 2 }
     ];
 
     const GRAMMAR_NOTES = [
@@ -1360,7 +1365,7 @@
 
         if (typeof roomStateData.keypadsDone === 'number' && roomStateData.keypadsDone > keypadsSolved) {
           keypadsSolved = roomStateData.keypadsDone;
-          hudKeypadEl.textContent = `${keypadsSolved} / 3`;
+          hudKeypadEl.textContent = `${keypadsSolved} / 4`;
         }
         if (roomStateData.doorsOpen && !exitsOpen) {
           exitsOpen = true;
@@ -1391,6 +1396,13 @@
           const otherSurvivors = sortedIds.filter((id) => id !== myId && (players[id]?.role !== 'spy'));
           if (otherSurvivors.length > 0 && otherSurvivors.every((id) => players[id].alive === false || players[id].escaped)) {
             showResult('스파이 승리!', '모든 생존자를 제거했습니다!');
+          }
+        }
+
+        if (gameMode === 'hunter' && myRole === 'hunter' && gameStarted && !gameOver) {
+          const otherSurvivors = sortedIds.filter((id) => id !== myId && (players[id]?.role !== 'hunter'));
+          if (otherSurvivors.length > 0 && otherSurvivors.every((id) => players[id].alive === false || players[id].escaped)) {
+            showResult('사냥꾼 승리!', '모든 생존자를 잡았습니다!');
           }
         }
 
@@ -1527,6 +1539,7 @@
         }, 1500);
       } else {
         const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+        previewMonster.visible = true;
         previewMonster.position.set(myPos.x + fwd.x * 1.6, 0, myPos.z + fwd.z * 1.6);
         previewMonster.rotation.y = Math.atan2(myPos.x - previewMonster.position.x, myPos.z - previewMonster.position.z);
         setTimeout(() => {
@@ -1629,13 +1642,13 @@
             sfx.playSuccess();
             activeKeypad.isOpen = true;
             keypadsSolved++;
-            hudKeypadEl.textContent = `${keypadsSolved} / 3`;
+            hudKeypadEl.textContent = `${keypadsSolved} / 4`;
             if (roomCode) {
-              updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: keypadsSolved >= 3 });
+              updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: keypadsSolved >= 4 });
             }
             quizOverlay.classList.add('hidden');
             canvas.requestPointerLock?.();
-            if (keypadsSolved >= 3 && !exitsOpen) {
+            if (keypadsSolved >= 4 && !exitsOpen) {
               exitsOpen = true;
               sfx.playAlarm();
               interactables.filter(it => it.type === 'exit').forEach(ex => {
@@ -1644,7 +1657,7 @@
               });
               showAlert('탈출구 2개의 철창이 열리고 하얀 빛이 쏟아집니다!');
             } else {
-              showAlert(`키패드 해제 성공! (${keypadsSolved} / 3)`);
+              showAlert(`키패드 해제 성공! (${keypadsSolved} / 4)`);
             }
           } else {
             sfx.playWrong();
@@ -1851,7 +1864,7 @@
             if (gameMode === 'spy' && myRole === 'spy' && target.isOpen) {
               target.isOpen = false;
               keypadsSolved = Math.max(0, keypadsSolved - 1);
-              hudKeypadEl.textContent = `${keypadsSolved} / 3`;
+              hudKeypadEl.textContent = `${keypadsSolved} / 4`;
               if (roomCode) updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: false });
               sfx.playWrong();
               showAlert('사보타주 성공! 키패드를 다시 잠갔습니다.');
@@ -1863,7 +1876,7 @@
               if (roomCode) updatePlayer(roomCode, getMyId(), { escaped: true });
               showResult('탈출 성공!', '백룸에서 무사히 빠져나왔습니다!');
             } else {
-              showAlert('철창으로 잠겨 있습니다. 키패드 3개를 먼저 푸세요!');
+              showAlert('철창으로 잠겨 있습니다. 키패드 4개를 먼저 푸세요!');
             }
           } else if (target.type === 'drawer') {
             sfx.playInteract();
@@ -2288,9 +2301,29 @@
           }
         }
         Object.values(remotePlayers).forEach((rp) => {
+          const prevX = rp.mesh.position.x;
+          const prevZ = rp.mesh.position.z;
           rp.mesh.position.x += (rp.targetX - rp.mesh.position.x) * Math.min(1, dt * 10);
           rp.mesh.position.z += (rp.targetZ - rp.mesh.position.z) * Math.min(1, dt * 10);
           rp.mesh.rotation.y = rp.targetYaw;
+
+          if (rp.isHunterLook && rp.mesh.userData && rp.mesh.userData.lLeg) {
+            const moved = Math.hypot(rp.mesh.position.x - prevX, rp.mesh.position.z - prevZ) > 0.004;
+            const ud = rp.mesh.userData;
+            if (moved) {
+              const tAnim = now * 0.001 * 9;
+              const swing = Math.sin(tAnim) * 0.45;
+              ud.lLeg.rotation.x = -0.12 + swing;
+              ud.rLeg.rotation.x = -0.12 - swing;
+              ud.lArm.rotation.x = -0.15 - swing * 0.6;
+              ud.rArm.rotation.x = -0.15 + swing * 0.6;
+            } else {
+              ud.lLeg.rotation.x = -0.12;
+              ud.rLeg.rotation.x = -0.12;
+              ud.lArm.rotation.x = -0.15;
+              ud.rArm.rotation.x = -0.15;
+            }
+          }
         });
       }
 
@@ -2443,7 +2476,7 @@
             takeHit(false);
           }
         }
-      } else if (gameMode === 'hunter' || gameMode === 'spy') {
+      } else if ((gameMode === 'hunter' || gameMode === 'spy') && !catchCutsceneActive) {
         previewMonster.visible = false;
         cdSprite.visible = false;
       }
