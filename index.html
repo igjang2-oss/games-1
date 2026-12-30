@@ -2267,13 +2267,12 @@
             sfx.playMonsterStep(distPlayer);
           }
 
-          // 쫓기는 동안 계속 울음소리를 내지 않고 배회할 때만 숨소리 재생 (발견 시 1회 울음소리는 위에서 처리)
+          // 배회할 때는 1.8초 간격, 추격 중일 때는 가쁘게 1.1초 간격으로 숨소리 재생
           sfx.breathTimer += dt;
-          if (monsterState === 'patrol') {
-            if (sfx.breathTimer > 1.8) {
-              sfx.breathTimer = 0;
-              sfx.playMonsterBreath(distPlayer);
-            }
+          const breathGap = monsterState === 'chase' ? 1.1 : 1.8;
+          if (sfx.breathTimer > breathGap) {
+            sfx.breathTimer = 0;
+            sfx.playMonsterBreath(distPlayer);
           }
 
           if (distPlayer < 14) {
