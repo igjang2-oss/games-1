@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 1.8v</title>
+  <title>백룸 3D 맵 — 1.9v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,7 +418,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.8v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.9v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -429,6 +429,33 @@
         <input id="joinCodeInput" type="text" placeholder="예: A7K2P9" maxlength="6" style="text-transform:uppercase;" />
       </div>
       <button id="joinRoomBtn" class="btn btn-secondary">방 입장</button>
+      <button id="openGuideBtn" class="btn btn-secondary" style="margin-top:10px;border-color:rgba(130,220,255,0.4);color:#aeeeff;">플레이 방법</button>
+    </div>
+  </div>
+
+  <!-- 플레이 방법 안내 모달 -->
+  <div id="guideOverlay" class="overlay hidden" style="z-index:35;">
+    <div class="panel quiz-panel" style="max-width:460px;">
+      <h1>플레이 방법</h1>
+      <p class="sub" style="margin-bottom:8px;">처음 하시는 분들을 위한 핵심 가이드</p>
+      <div class="note-scroll" style="max-height:340px;font-size:0.84rem;line-height:1.65;">
+        <strong style="color:#fffa87;">1. 게임 목표</strong><br />
+        제한 시간 <strong>3분</strong> 안에 맵 곳곳의 <strong>영어 키패드 4개</strong>를 풀어 탈출구 2개의 철창을 열고 빛 속으로 탈출하세요!<br />
+        <small style="color:#c9be82;">※ 4문제 중 1~2문제는 중급 문법(시제·수동태·관계대명사 등)이 출제됩니다.</small><br /><br />
+        <strong style="color:#fffa87;">2. 기본 조작</strong><br />
+        • <strong>마우스 클릭 & 이동</strong>: 1인칭 시점 회전 (ESC 해제)<br />
+        • <strong>WASD</strong>: 이동 | <strong>Shift</strong>: 달리기 (스태미나 소모)<br />
+        • <strong>E</strong>: 키패드 풀기, 옷장/서랍 열기, 환풍구 숨기, 탈출<br /><br />
+        <strong style="color:#fffa87;">3. 아이템 단축키 (서랍에서 획득)</strong><br />
+        • <strong>[1] 치료제</strong> (맵에 5개): 체력 1 → 2 회복<br />
+        • <strong>[2] 회복제</strong>: 스태미나 100% 즉시 회복<br />
+        • <strong>[3] 십자가</strong> (맵에 1개): 괴물/술래 봉인 (스파이 모드에선 탐지·정지)<br /><br />
+        <strong style="color:#fffa87;">4. 3가지 게임 모드</strong><br />
+        • <strong>생존 모드</strong>: AI 괴물을 피해 탈출 (2대 맞으면 사망, 1대 맞으면 2.5초간 괴물 경직)<br />
+        • <strong>사냥 모드</strong>: 플레이어 1명이 괴물이 되어 클릭 공격으로 추격 (평소엔 뛸 수 없으나 발견 시 가속)<br />
+        • <strong>스파이 모드</strong>: 10초 뒤 역할 공개! 스파이는 근거리 클릭 기습 & 키패드 사보타주 가능
+      </div>
+      <button id="closeGuideBtn" class="btn btn-primary">닫기</button>
     </div>
   </div>
 
@@ -466,7 +493,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (1.8v)</strong><br />
+    <strong>백룸 3D 맵 (1.9v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -606,12 +633,26 @@
       { q: 'Can you ___ me with my homework?', choices: ['help', 'helps', 'helped', 'helping'], a: 0 },
       { q: 'This bag is ___ than that one.', choices: ['big', 'bigger', 'biggest', 'more big'], a: 1 },
       { q: 'My sister is good ___ English.', choices: ['in', 'on', 'at', 'to'], a: 2 },
-      { q: 'Look! The bird is ___ in the sky.', choices: ['fly', 'flies', 'flew', 'flying'], a: 3 },
-      { q: 'If it ___ tomorrow, we will stay home.', choices: ['rain', 'rains', 'rained', 'will rain'], a: 1 },
-      { q: 'I have ___ in Seoul for five years.', choices: ['live', 'lived', 'living', 'lives'], a: 1 },
-      { q: 'The book was ___ by a famous writer.', choices: ['write', 'wrote', 'written', 'writing'], a: 2 },
-      { q: 'She asked me ___ the window.', choices: ['open', 'to open', 'opening', 'opened'], a: 1 },
-      { q: 'This is the ___ movie I have ever seen.', choices: ['good', 'better', 'best', 'most good'], a: 2 }
+      { q: 'Look! The bird is ___ in the sky.', choices: ['fly', 'flies', 'flew', 'flying'], a: 3 }
+    ];
+
+    // 중급 문법 문제 (15종: 조건절·현재완료·수동태·to부정사·동명사·관계대명사·분사·간접의문문·최상급 등)
+    const INTERMEDIATE_GRAMMAR = [
+      { type: '조건절', q: 'If it ___ tomorrow, we will stay home.', choices: ['rain', 'rains', 'rained', 'will rain'], a: 1 },
+      { type: '현재완료', q: 'I have ___ in Seoul for five years.', choices: ['live', 'lived', 'living', 'lives'], a: 1 },
+      { type: '수동태', q: 'The book was ___ by a famous writer.', choices: ['write', 'wrote', 'written', 'writing'], a: 2 },
+      { type: 'to부정사', q: 'She asked me ___ the window.', choices: ['open', 'to open', 'opening', 'opened'], a: 1 },
+      { type: '최상급', q: 'This is the ___ movie I have ever seen.', choices: ['good', 'better', 'best', 'most good'], a: 2 },
+      { type: '관계대명사', q: 'The boy ___ is playing soccer is my brother.', choices: ['which', 'who', 'whom', 'whose'], a: 1 },
+      { type: '관계대명사', q: 'I lost the bag ___ my mom bought for me.', choices: ['who', 'which', 'where', 'when'], a: 1 },
+      { type: '동명사', q: 'He enjoys ___ music in his free time.', choices: ['listen', 'to listen', 'listening', 'listened'], a: 2 },
+      { type: '동명사', q: 'I finished ___ my homework before dinner.', choices: ['do', 'to do', 'doing', 'done'], a: 2 },
+      { type: '현재분사', q: 'Do you know the girl ___ a red hat?', choices: ['wear', 'wore', 'wearing', 'worn'], a: 2 },
+      { type: '과거분사', q: 'She looked ___ after running the marathon.', choices: ['tire', 'tiring', 'tired', 'tires'], a: 2 },
+      { type: '수동태', q: 'English is ___ in many countries.', choices: ['speak', 'spoke', 'spoken', 'speaking'], a: 2 },
+      { type: '간접의문문', q: 'Do you know where ___?', choices: ['does he live', 'he lives', 'did he live', 'lives he'], a: 1 },
+      { type: '접속사', q: 'Although it was cold, ___ we went hiking.', choices: ['but', 'so', 'and', '(빈칸 없음)'], a: 3 },
+      { type: '현재완료', q: 'Have you ever ___ to Jeju Island?', choices: ['go', 'went', 'been', 'gone'], a: 2 }
     ];
 
     const GRAMMAR_NOTES = [
@@ -664,6 +705,7 @@
     const staminaBarEl = document.getElementById('staminaBar');
     const quizOverlay = document.getElementById('quizOverlay');
     const noteOverlay = document.getElementById('noteOverlay');
+    const guideOverlay = document.getElementById('guideOverlay');
     const resultOverlay = document.getElementById('resultOverlay');
     const resultTitleEl = document.getElementById('resultTitle');
     const resultDescEl = document.getElementById('resultDesc');
@@ -732,6 +774,7 @@
     const savedVentPos = new THREE.Vector3();
     let targetEyeY = 1.55;
     let keypadsSolved = 0;
+    let intermediateSolvedCount = 0;
     let exitsOpen = false;
     let activeKeypad = null;
 
@@ -1611,11 +1654,20 @@
     function openKeypadQuiz(kp) {
       activeKeypad = kp;
       document.exitPointerLock?.();
-      const useGrammar = Math.random() < 0.35;
+
+      // 4문제 중 1~2문제는 반드시 중급 문법이 나오도록 출제 로직 강화
+      const needIntermediate = (keypadsSolved >= 2 && intermediateSolvedCount === 0);
+      const roll = Math.random();
       let qObj;
-      if (useGrammar) {
+      let isIntermediate = false;
+
+      if (needIntermediate || roll < 0.42) {
+        const g = INTERMEDIATE_GRAMMAR[Math.floor(Math.random() * INTERMEDIATE_GRAMMAR.length)];
+        qObj = { title: `영어 키패드 [중급 · ${g.type}]`, q: g.q, choices: g.choices, a: g.a };
+        isIntermediate = true;
+      } else if (roll < 0.65) {
         const g = GRAMMAR_QUESTIONS[Math.floor(Math.random() * GRAMMAR_QUESTIONS.length)];
-        qObj = { title: '영어 키패드 [문법]', q: g.q, choices: g.choices, a: g.a };
+        qObj = { title: '영어 키패드 [기초 문법]', q: g.q, choices: g.choices, a: g.a };
       } else {
         const idx = Math.floor(Math.random() * VOCAB_DATA.length);
         const [word, meaning] = VOCAB_DATA[idx];
@@ -1642,6 +1694,7 @@
             sfx.playSuccess();
             activeKeypad.isOpen = true;
             keypadsSolved++;
+            if (isIntermediate) intermediateSolvedCount++;
             hudKeypadEl.textContent = `${keypadsSolved} / 4`;
             if (roomCode) {
               updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: keypadsSolved >= 4 });
@@ -1680,6 +1733,8 @@
       noteOverlay.classList.remove('hidden');
     };
     document.getElementById('closeNoteBtn').onclick = () => noteOverlay.classList.add('hidden');
+    document.getElementById('openGuideBtn').onclick = () => guideOverlay.classList.remove('hidden');
+    document.getElementById('closeGuideBtn').onclick = () => guideOverlay.classList.add('hidden');
     document.getElementById('closeQuizBtn').onclick = () => {
       quizOverlay.classList.add('hidden');
       noteOverlay.classList.add('hidden');
