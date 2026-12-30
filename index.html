@@ -1273,7 +1273,12 @@
             remotePlayers[pid] = { mesh, isHunterLook, targetX: p.x || 0, targetZ: p.z || -4, targetYaw: p.yaw || 0 };
           }
           const rp = remotePlayers[pid];
-          if (gameMode === 'survival' && !isHost && room.monster) {
+          rp.targetX = p.x || 0;
+          rp.targetZ = p.z || -4;
+          rp.targetYaw = p.yaw || 0;
+        });
+
+        if (gameMode === 'survival' && !isHost && room.monster) {
           previewMonster.position.set(room.monster.x || 0, 0, room.monster.z || -4);
           previewMonster.rotation.y = room.monster.rotY || 0;
           if (room.monster.spawned && !monsterSpawned) {
