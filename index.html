@@ -587,6 +587,68 @@
     const flashlight = new THREE.SpotLight(0xfff5d6, 0, 22, Math.PI / 5.2, 0.55, 1.2);
     scene.add(flashlight, flashlight.target);
 
+    // -----------------------------------------
+    // [복구] DOM 요소 및 핵심 게임 상태 변수 선언
+    // -----------------------------------------
+    const lobbyOverlay = document.getElementById('lobbyOverlay');
+    const partyOverlay = document.getElementById('partyOverlay');
+    const modeOverlay = document.getElementById('modeOverlay');
+    const infoEl = document.getElementById('info');
+    const hudEl = document.getElementById('hud');
+    const hudTimerEl = document.getElementById('hudTimer');
+    const hudKeypadEl = document.getElementById('hudKeypad');
+    const hudRoomEl = document.getElementById('hudRoom');
+    const crosshairEl = document.getElementById('crosshair');
+    const vignetteEl = document.getElementById('vignette');
+    const hunterVisionEl = document.getElementById('hunterVision');
+    const ventOverlay = document.getElementById('ventOverlay');
+    const minimapWrapEl = document.getElementById('minimapWrap');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    const statusHudEl = document.getElementById('statusHud');
+    const crossBadgeEl = document.getElementById('crossBadge');
+    const staminaBarEl = document.getElementById('staminaBar');
+    const quizOverlay = document.getElementById('quizOverlay');
+    const noteOverlay = document.getElementById('noteOverlay');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resultTitleEl = document.getElementById('resultTitle');
+    const resultDescEl = document.getElementById('resultDesc');
+    const alertBanner = document.getElementById('alertBanner');
+    const flashOverlayEl = document.getElementById('flashOverlay');
+    const stabFlashEl = document.getElementById('stabFlash');
+    const blackoutOverlayEl = document.getElementById('blackoutOverlay');
+    const openModeBtn = document.getElementById('openModeBtn');
+    const waitHostMsg = document.getElementById('waitHostMsg');
+
+    let gameStarted = false;
+    const keys = {};
+    const myPos = new THREE.Vector3(0, 1.55, -4);
+    let yaw = 0;
+    let pitch = 0;
+
+    let myName = '플레이어';
+    let myRole = 'survivor';
+    let roomCode = '';
+    let isHost = false;
+    let gameMode = 'survival';
+    let partyMembers = [];
+    const remotePlayers = {};
+    let roomStateData = {};
+    let roomStartTimeMs = Date.now();
+    let roleRevealed = false;
+    let hunterFreezeRemain = 0;
+    let hunterQuizActive = false;
+    let hunterQuizSolved = 0;
+    let minimapTimer = 0;
+    let netSyncTimer = 0;
+
+    function updateHostControls() {
+      if (!openModeBtn || !waitHostMsg) return;
+      openModeBtn.disabled = !isHost;
+      openModeBtn.style.display = isHost ? 'block' : 'none';
+      waitHostMsg.style.display = isHost ? 'none' : 'block';
+    }
+
     const H = GRID.length;
     const W = GRID[0].length;
     const walls = [];
