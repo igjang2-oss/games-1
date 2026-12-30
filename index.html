@@ -60,7 +60,6 @@
       display: none;
       pointer-events: none;
     }
-    /* 환풍구 안에서 창살 틈으로 밖을 보는 오버레이 */
     #ventOverlay {
       position: fixed;
       inset: 0;
@@ -77,7 +76,6 @@
       );
       border: 22px solid #0e0e10;
     }
-    /* 사냥 모드 술래 전용 붉은 시야 필터 */
     #hunterVision {
       position: fixed;
       inset: 0;
@@ -87,7 +85,6 @@
       background: radial-gradient(circle, rgba(160, 0, 0, 0.22) 30%, rgba(120, 0, 0, 0.58) 100%);
       mix-blend-mode: multiply;
     }
-    /* 스파이 기습(푹!) 붉은 충격 오버레이 */
     #stabFlash {
       position: fixed;
       inset: 0;
@@ -97,8 +94,6 @@
       background: radial-gradient(circle, rgba(255, 40, 40, 0.75), rgba(160, 0, 0, 0.92));
       transition: opacity 0.12s ease;
     }
-
-    /* 로비 / 파티룸 / 모드 선택 오버레이 */
     .overlay {
       position: fixed;
       inset: 0;
@@ -250,7 +245,6 @@
     }
     #hud .timer { color: #fffa87; font-weight: bold; font-size: 1.05rem; }
     #hud .sep { opacity: 0.35; }
-    /* 키패드 영어 미션 & 단어장/문법장 아이템 UI */
     .quiz-panel { max-width: 440px; }
     .quiz-question { font-size: 1.18rem; color: #fffa87; margin: 14px 0; font-weight: bold; line-height: 1.45; }
     .quiz-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -278,7 +272,6 @@
       padding: 10px 22px; border-radius: 10px; font-weight: bold; z-index: 25; display: none;
       box-shadow: 0 0 24px rgba(255, 255, 255, 0.55);
     }
-    /* 왼쪽 하단 내 주변 전용 미니맵 (벽/통로만 표시) */
     #minimapWrap {
       position: fixed;
       left: 16px;
@@ -299,7 +292,6 @@
       height: 100%;
       display: block;
     }
-    /* 화면 가장자리 어두운 비네팅 (공포감 강화) */
     #vignette {
       position: fixed;
       inset: 0;
@@ -308,7 +300,6 @@
       display: none;
       background: radial-gradient(circle, transparent 42%, rgba(0, 0, 0, 0.78) 100%);
     }
-    /* 오른쪽 하단 스태미나 & 십자가 UI */
     #statusHud {
       position: fixed;
       right: 16px;
@@ -345,7 +336,6 @@
       background: linear-gradient(90deg, #e6c64d, #7bed9f);
       transition: width 0.08s linear;
     }
-    /* 십자가 황금빛 섬광 오버레이 */
     #flashOverlay {
       position: fixed;
       inset: 0;
@@ -355,7 +345,6 @@
       background: radial-gradient(circle, rgba(255, 245, 180, 0.9), rgba(255, 200, 50, 0.5));
       transition: opacity 0.25s ease;
     }
-    /* 잡힘 컷신 암전 오버레이 */
     #blackoutOverlay {
       position: fixed;
       inset: 0;
@@ -400,7 +389,7 @@
     </div>
   </div>
 
-  <!-- 2) 파티룸 (1~5명, 닉네임만 표시) -->
+  <!-- 2) 파티룸 (1~5명, 방장만 모드 설정/시작 가능) -->
   <div id="partyOverlay" class="overlay hidden">
     <div class="panel">
       <h1>파티룸</h1>
@@ -412,14 +401,15 @@
         <button id="leavePartyBtn" class="btn btn-secondary">나가기</button>
       </div>
       <button id="openModeBtn" class="btn btn-primary">게임 시작 (모드 설정)</button>
+      <p id="waitHostMsg" class="sub" style="margin:10px 0 0;display:none;">방장이 모드 선택 및 시작하기를 기다리는 중...</p>
     </div>
   </div>
 
-  <!-- 3) 모드 설정 -->
+  <!-- 3) 모드 설정 (방장 전용) -->
   <div id="modeOverlay" class="overlay hidden">
     <div class="panel">
       <h1>모드 설정</h1>
-      <p class="sub">플레이할 모드를 선택하세요</p>
+      <p class="sub">방장이 플레이할 모드를 선택하세요</p>
       <div class="mode-grid">
         <button class="mode-btn selected" data-mode="survival">생존 모드 — AI 괴물을 피해 탈출</button>
         <button class="mode-btn" data-mode="hunter">사냥 모드 — 플레이어 1명이 괴물이 되어 추격</button>
@@ -453,13 +443,11 @@
   <div id="stabFlash"></div>
   <div id="blackoutOverlay"></div>
 
-  <!-- 오른쪽 하단 스태미나 & 십자가 상태 -->
   <div id="statusHud">
     <div id="crossBadge">✝ 십자가 소지 중 ([F] 괴물 정지)</div>
     <div id="staminaWrap"><div id="staminaBar"></div></div>
   </div>
 
-  <!-- 4) 키패드 영어 문제 & 사냥꾼 십자가 해제 퀴즈 팝업 -->
   <div id="quizOverlay" class="overlay hidden">
     <div class="panel quiz-panel">
       <h1 id="quizTitle">영어 키패드</h1>
@@ -474,7 +462,6 @@
     </div>
   </div>
 
-  <!-- 5) 단어장 / 문법장 아이템 수첩 모달 -->
   <div id="noteOverlay" class="overlay hidden">
     <div class="panel quiz-panel">
       <h1 id="noteTitle">단어장</h1>
@@ -484,7 +471,6 @@
     </div>
   </div>
 
-  <!-- 6) 게임 결과 화면 (탈출 성공 / 잡힘 / 시간 종료) -->
   <div id="resultOverlay" class="overlay hidden" style="z-index:40;">
     <div class="panel">
       <h1 id="resultTitle">게임 종료</h1>
@@ -504,7 +490,6 @@
     const CELL = 4;
     const WALL_H = 3.5;
 
-    // 1: 벽, 0: 길, 2: 키패드, 3: 옷장, 5: 서랍, 6: 환풍구, 7: 낡은 책상, 8: 상자 더미, 9: 탈출구(나무문+철창)
     const GRID = [
       [1,1,1,1,1,1,1,1,9,1,1,1,1,1,1,1,1],
       [1,3,0,2,1,0,0,5,0,0,0,8,0,1,0,3,1],
@@ -575,18 +560,18 @@
     ];
 
     // -----------------------------------------
-    // 1. 기본 3D 씬 / 카메라 / 렌더러 / 조명 설정
+    // [최적화] 픽셀 비율을 1.0으로 고정해 저사양/학교 PC 렉 대폭 감소
     // -----------------------------------------
     const canvas = document.getElementById('gameCanvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
+    renderer.setPixelRatio(1);
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x2d280e);
     scene.fog = new THREE.FogExp2(0x2d280e, 0.065);
 
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 45);
 
     const ambientLight = new THREE.AmbientLight(0x8a7d44, 0.95);
     scene.add(ambientLight);
@@ -952,8 +937,9 @@
             panel.position.set(x, WALL_H - 0.02, z);
             scene.add(panel);
 
-            if ((r % 4 === 1 && c % 4 === 1)) {
-              const pLight = new THREE.PointLight(0xfff1a8, 1.1, 14, 1.6);
+            // [최적화] PointLight 개수를 절반 이하로 줄여 GPU 부하 대폭 절감
+            if (r % 6 === 1 && c % 6 === 1) {
+              const pLight = new THREE.PointLight(0xfff1a8, 1.25, 18, 1.4);
               pLight.position.set(x, WALL_H - 0.35, z);
               scene.add(pLight);
               ceilingLights.push(pLight);
@@ -1036,7 +1022,7 @@
     let hasCross = false;
     let monsterFreezeTimer = 0;
     let catchCutsceneActive = false;
-    let catchCutsceneMode = 'monster'; // 'monster' | 'spy'
+    let catchCutsceneMode = 'monster';
     let catchCutsceneTime = 0;
     const catchStartPos = new THREE.Vector3();
     const catchAttackerPos = new THREE.Vector3();
@@ -1112,23 +1098,26 @@
 
     let gameStarted = false;
     let gameMode = 'survival';
-    let myRole = 'survivor'; // 'survivor' | 'hunter' | 'spy'
+    let myRole = 'survivor';
     let roleRevealed = false;
     let hunterFreezeRemain = 0;
     let hunterQuizSolved = 0;
     let hunterQuizActive = false;
     let roomCode = '';
     let partyMembers = [];
-    let gameStartMs = 0;
+    let roomStartTimeMs = 0; // 전 인원 공용 시작 시각 (Date.now() 기준)
     let isHost = false;
     let myName = '플레이어';
     const remotePlayers = {};
     let netSyncTimer = 0;
+    let minimapTimer = 0;
     let roomStateData = {};
 
     const lobbyOverlay = document.getElementById('lobbyOverlay');
     const partyOverlay = document.getElementById('partyOverlay');
     const modeOverlay = document.getElementById('modeOverlay');
+    const openModeBtn = document.getElementById('openModeBtn');
+    const waitHostMsg = document.getElementById('waitHostMsg');
     const infoEl = document.getElementById('info');
     const hudEl = document.getElementById('hud');
     const crosshairEl = document.getElementById('crosshair');
@@ -1154,6 +1143,16 @@
     const resultDescEl = document.getElementById('resultDesc');
 
     document.getElementById('restartBtn').onclick = () => location.reload();
+
+    function updateHostControls() {
+      if (isHost) {
+        openModeBtn.style.display = 'block';
+        waitHostMsg.style.display = 'none';
+      } else {
+        openModeBtn.style.display = 'none';
+        waitHostMsg.style.display = 'block';
+      }
+    }
 
     function showResult(title, desc) {
       gameOver = true;
@@ -1204,11 +1203,11 @@
         const players = room.players || {};
         roomStateData = room.state || {};
 
-        // 방장 자동 위임
         const sortedIds = Object.keys(players).sort();
         if (sortedIds.length > 0) {
           isHost = (sortedIds[0] === myId);
         }
+        updateHostControls();
 
         partyMembers = sortedIds.map((id) => players[id].name || '플레이어');
         renderPartyList();
@@ -1216,8 +1215,11 @@
         if (roomStateData.mode) {
           gameMode = roomStateData.mode;
         }
+        if (roomStateData.startTime) {
+          roomStartTimeMs = roomStateData.startTime;
+        }
         if (roomStateData.started && !gameStarted) {
-          enterGameScene();
+          enterGameScene(roomStateData.startTime || Date.now());
         }
 
         if (players[myId] && players[myId].role) {
@@ -1238,11 +1240,9 @@
           showAlert('탈출구 2개의 철창이 열리고 하얀 빛이 쏟아집니다!');
         }
 
-        // 십자가 정지 시간 동기화
         if (roomStateData.freezeUntil && roomStateData.freezeUntil > Date.now()) {
           const left = (roomStateData.freezeUntil - Date.now()) / 1000;
           monsterFreezeTimer = Math.max(monsterFreezeTimer, left);
-          // 사냥 모드에서 술래가 십자가에 맞았을 때 17초 정지 + 영어 3문제 팝업
           if (gameMode === 'hunter' && myRole === 'hunter' && !hunterQuizActive && left > 0.5) {
             hunterFreezeRemain = Math.max(hunterFreezeRemain, 17);
             hunterQuizSolved = 0;
@@ -1268,8 +1268,7 @@
           rp.targetYaw = p.yaw || 0;
           rp.mesh.visible = p.alive !== false && !p.escaped;
 
-          // [사냥 / 스파이 모드] 시작 후 10초가 지나야 잡기 판정 활성
-          const elapsedNow = (performance.now() - gameStartMs) / 1000;
+          const elapsedNow = roomStartTimeMs ? (Date.now() - roomStartTimeMs) / 1000 : 0;
           if ((gameMode === 'hunter' || gameMode === 'spy') && elapsedNow >= 10 && myRole === 'survivor' && (p.role === 'hunter' || p.role === 'spy') && p.alive !== false && gameStarted && !gameOver && !catchCutsceneActive && !hidingVent) {
             const dEnemy = Math.hypot((p.x || 0) - myPos.x, (p.z || 0) - myPos.z);
             if (dEnemy < 1.8) {
@@ -1349,7 +1348,6 @@
       setTimeout(() => { alertBanner.style.display = 'none'; }, 3200);
     }
 
-    // [사냥 모드 술래 전용] 십자가 17초 정지 시 영어 문제 3개 (1문제당 5초 감소)
     function openHunterUnfreezeQuiz() {
       document.exitPointerLock?.();
       const useGrammar = Math.random() < 0.35;
@@ -1489,6 +1487,7 @@
       myName = document.getElementById('nickInput').value.trim() || '플레이어';
       roomCode = makeRoomCode();
       isHost = true;
+      updateHostControls();
       document.getElementById('roomCodeText').textContent = roomCode;
       hudRoomEl.textContent = roomCode;
       await joinRoom(roomCode, { name: myName, x: 0, z: -4, yaw: 0, alive: true, escaped: false });
@@ -1503,6 +1502,7 @@
       if (code.length !== 6) return;
       roomCode = code;
       isHost = false;
+      updateHostControls();
       document.getElementById('roomCodeText').textContent = roomCode;
       hudRoomEl.textContent = roomCode;
       await joinRoom(roomCode, { name: myName, x: 0, z: -4, yaw: 0, alive: true, escaped: false });
@@ -1511,7 +1511,7 @@
       partyOverlay.classList.remove('hidden');
     };
 
-    function enterGameScene() {
+    function enterGameScene(syncStartTime) {
       sfx.init();
       partyOverlay.classList.add('hidden');
       modeOverlay.classList.add('hidden');
@@ -1525,7 +1525,7 @@
       scene.fog.density = 0.088;
       flashlight.intensity = 2.6;
       previewMonster.visible = false;
-      gameStartMs = performance.now();
+      roomStartTimeMs = syncStartTime || Date.now();
       gameStarted = true;
       roleRevealed = false;
       hunterFreezeRemain = 0;
@@ -1542,6 +1542,7 @@
 
     document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
       btn.onclick = () => {
+        if (!isHost) return;
         document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.classList.remove('selected'));
         btn.classList.add('selected');
         gameMode = btn.dataset.mode;
@@ -1549,7 +1550,10 @@
     });
 
     document.getElementById('startGameBtn').onclick = () => {
-      if (roomCode && isHost) {
+      if (!isHost) return;
+      const startTime = Date.now();
+      roomStartTimeMs = startTime;
+      if (roomCode) {
         if ((gameMode === 'hunter' || gameMode === 'spy') && Object.keys(remotePlayers).length > 0) {
           const allIds = [getMyId(), ...Object.keys(remotePlayers)];
           const pickedId = allIds[Math.floor(Math.random() * allIds.length)];
@@ -1557,9 +1561,16 @@
             updatePlayer(roomCode, id, { role: id === pickedId ? gameMode : 'survivor' });
           });
         }
-        updateRoomState(roomCode, { started: true, mode: gameMode, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
+        updateRoomState(roomCode, {
+          started: true,
+          startTime,
+          mode: gameMode,
+          keypadsDone: 0,
+          doorsOpen: false,
+          freezeUntil: 0
+        });
       }
-      enterGameScene();
+      enterGameScene(startTime);
     };
 
     document.getElementById('addBotBtn').onclick = () => {
@@ -1574,7 +1585,8 @@
       lobbyOverlay.classList.remove('hidden');
     };
 
-    document.getElementById('openModeBtn').onclick = () => {
+    openModeBtn.onclick = () => {
+      if (!isHost) return;
       partyOverlay.classList.add('hidden');
       modeOverlay.classList.remove('hidden');
     };
@@ -1811,22 +1823,20 @@
         return;
       }
 
-      const elapsedSec = (now - gameStartMs) / 1000;
+      // 전 인원이 완전히 동일한 시작 시각(roomStartTimeMs)으로 경과 시간 계산
+      const elapsedSec = Math.max(0, (Date.now() - roomStartTimeMs) / 1000);
       const remain = Math.max(0, 180 - elapsedSec);
       const mm = String(Math.floor(remain / 60)).padStart(2, '0');
       const ss = String(Math.floor(remain % 60)).padStart(2, '0');
       hudTimerEl.textContent = `${mm}:${ss}`;
 
-      // [스파이 모드] 10초 뒤 각자 역할 공개
       if (gameMode === 'spy' && !roleRevealed && elapsedSec >= 10) {
         roleRevealed = true;
         showAlert(myRole === 'spy' ? '당신의 역할은 [스파이]입니다! 생존자를 기습하세요!' : '당신의 역할은 [생존자]입니다! 스파이를 조심하세요!');
       }
 
-      // [사냥 모드] 술래(사냥꾼) 전용 붉은 시야 필터 표시
       hunterVisionEl.style.display = (gameMode === 'hunter' && myRole === 'hunter') ? 'block' : 'none';
 
-      // [사냥 모드] 술래 십자가 17초 정지 카운트다운
       if (hunterFreezeRemain > 0) {
         hunterFreezeRemain = Math.max(0, hunterFreezeRemain - dt);
         if (hunterFreezeRemain <= 0 && hunterQuizActive) {
@@ -1903,7 +1913,6 @@
         return;
       }
 
-      // 이동 (사냥 모드 술래는 시작 후 10초 동안 이동 불가 + 십자가 정지 시 이동 불가)
       const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0));
       let fwd = 0, right = 0;
       if (!hidingVent && !hunterLocked) {
@@ -1971,10 +1980,15 @@
       const tNow = now * 0.001;
       for (let i = 0; i < ceilingLights.length; i++) {
         const flicker = Math.sin(tNow * 14 + i * 3.1) * Math.sin(tNow * 31 + i * 6.3);
-        ceilingLights[i].intensity = flicker > 0.78 ? 0.08 : 0.75;
+        ceilingLights[i].intensity = flicker > 0.78 ? 0.08 : 0.85;
       }
 
-      drawMinimap();
+      // [최적화] 미니맵은 매 프레임이 아닌 0.1초(초당 10회)마다 갱신
+      minimapTimer += dt;
+      if (minimapTimer >= 0.1) {
+        minimapTimer = 0;
+        drawMinimap();
+      }
 
       if (roomCode && gameStarted) {
         netSyncTimer += dt;
