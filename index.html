@@ -335,6 +335,14 @@
       background: linear-gradient(90deg, #e6c64d, #7bed9f);
       transition: width 0.08s linear;
     }
+    /* 젤다 야숨 스타일 스태미나 탈진 깜빡임 애니메이션 */
+    @keyframes staminaBlink {
+      0%, 100% { opacity: 1; background: #ff4757; }
+      50% { opacity: 0.35; background: #ff6b81; }
+    }
+    #staminaBar.exhausted {
+      animation: staminaBlink 0.45s infinite;
+    }
     #flashOverlay {
       position: fixed;
       inset: 0;
@@ -375,7 +383,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.2v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.3v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -1020,6 +1028,7 @@
     let gameOver = false;
     let maxStamina = 70; // 일반 플레이어: 기존 100의 70%
     let stamina = maxStamina;
+    let staminaExhausted = false; // 젤다 야숨 스타일 탈진 상태
     let hasCross = false;
     let monsterFreezeTimer = 0;
     let catchCutsceneActive = false;
@@ -1264,21 +1273,7 @@
             remotePlayers[pid] = { mesh, isHunterLook, targetX: p.x || 0, targetZ: p.z || -4, targetYaw: p.yaw || 0 };
           }
           const rp = remotePlayers[pid];
-          rp.targetX = p.x || 0;
-          rp.targetZ = p.z || -4;
-          rp.targetYaw = p.yaw || 0;
-          rp.mesh.visible = p.alive !== false && !p.escaped;
-
-          const elapsedNow = roomStartTimeMs ? (Date.now() - roomStartTimeMs) / 1000 : 0;
-          if ((gameMode === 'hunter' || gameMode === 'spy') && elapsedNow >= 10 && myRole === 'survivor' && (p.role === 'hunter' || p.role === 'spy') && p.alive !== false && gameStarted && !gameOver && !catchCutsceneActive && !hidingVent) {
-            const dEnemy = Math.hypot((p.x || 0) - myPos.x, (p.z || 0) - myPos.z);
-            if (dEnemy < 1.8) {
-              startCatchCutscene(gameMode === 'spy', { x: p.x || 0, z: p.z || -4 });
-            }
-          }
-        });
-
-        if (gameMode === 'survival' && !isHost && room.monster) {
+          if (gameMode === 'survival' && !isHost && room.monster) {
           previewMonster.position.set(room.monster.x || 0, 0, room.monster.z || -4);
           previewMonster.rotation.y = room.monster.rotY || 0;
           if (room.monster.spawned && !monsterSpawned) {
@@ -1287,6 +1282,20 @@
             previewMonster.visible = true;
           }
           monsterState = room.monster.state || 'patrol';
+        }
+
+        // [사냥/스파이 모드] 모든 생존자가 잡혔는지 확인하여 술래 승리 판정
+        if ((gameMode === 'hunter' || gameMode === 'spy') && (myRole === 'hunter' || myRole === 'spy') && gameStarted && !gameOver) {
+          const allPlayers = Object.values(players);
+          const survivors = allPlayers.filter((p) => p.role === 'survivor');
+          if (survivors.length > 0 && survivors.every((p) => p.alive === false || p.escaped)) {
+            const caughtAll = survivors.every((p) => p.alive === false);
+            if (caughtAll) {
+              showResult('승리!', '모든 생존자를 잡았습니다!');
+            } else {
+              showResult('게임 종료', '생존자 중 일부가 탈출했습니다.');
+            }
+          }
         }
       });
     }
@@ -1930,9 +1939,21 @@
       if (stamina > maxStamina) stamina = maxStamina;
 
       const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
-      const isRunning = isMoving && holdingShift && stamina > 0;
+      // 탈진 상태(staminaExhausted)일 때는 끝까지 다 찰 때까지 달릴 수 없음
+      const isRunning = isMoving && holdingShift && !staminaExhausted && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
+        if (stamina <= 0) {
+          staminaExhausted = true;
+          staminaBarEl.classList.add('exhausted');
+        }
+      } else if (staminaExhausted) {
+        // 탈진 시 평소의 70% 속도(12 * 0.7 = 8.4)로 회복
+        stamina = Math.min(maxStamina, stamina + 12 * 0.7 * dt);
+        if (stamina >= maxStamina) {
+          staminaExhausted = false;
+          staminaBarEl.classList.remove('exhausted');
+        }
       } else if (!holdingShift) {
         // Shift를 떼었을 때만 스태미나가 자동 회복되도록 수정
         stamina = Math.min(maxStamina, stamina + 12 * dt);
