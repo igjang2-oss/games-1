@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 1.9v</title>
+  <title>백룸 3D 맵 — 2.0v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,7 +418,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.9v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.0v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -493,7 +493,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (1.9v)</strong><br />
+    <strong>백룸 3D 맵 (2.0v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -636,7 +636,6 @@
       { q: 'Look! The bird is ___ in the sky.', choices: ['fly', 'flies', 'flew', 'flying'], a: 3 }
     ];
 
-    // 중급 문법 문제 (15종: 조건절·현재완료·수동태·to부정사·동명사·관계대명사·분사·간접의문문·최상급 등)
     const INTERMEDIATE_GRAMMAR = [
       { type: '조건절', q: 'If it ___ tomorrow, we will stay home.', choices: ['rain', 'rains', 'rained', 'will rain'], a: 1 },
       { type: '현재완료', q: 'I have ___ in Seoul for five years.', choices: ['live', 'lived', 'living', 'lives'], a: 1 },
@@ -1212,9 +1211,9 @@
     let hunterAttackCooldown = 0;
     let monsterAttackCooldown = 0;
     let monsterSwingTimer = 0;
-    let monsterStunTimer = 0; // 괴물 타격 후 경직(피할 틈)
-    let spyAttackCooldown = 0; // 스파이 기습 쿨타임
-    let spyFreezeRemain = 0;   // 스파이 십자가 정지 시간
+    let monsterStunTimer = 0;
+    let spyAttackCooldown = 0;
+    let spyFreezeRemain = 0;
     let hunterChasing = false;
     let hunterLostTimer = 0;
     let monsterFreezeTimer = 0;
@@ -1320,7 +1319,7 @@
       playerHp--;
       hitCooldown = 1.2;
       if (!isHunterAttack) {
-        monsterStunTimer = 2.5; // 생존 모드 괴물 타격 후 2.5초 정지(도망칠 틈)
+        monsterStunTimer = 2.5;
       }
       stabFlashEl.style.opacity = '0.85';
       setTimeout(() => { stabFlashEl.style.opacity = '0'; }, 220);
@@ -1655,7 +1654,6 @@
       activeKeypad = kp;
       document.exitPointerLock?.();
 
-      // 4문제 중 1~2문제는 반드시 중급 문법이 나오도록 출제 로직 강화
       const needIntermediate = (keypadsSolved >= 2 && intermediateSolvedCount === 0);
       const roll = Math.random();
       let qObj;
@@ -1735,6 +1733,7 @@
     document.getElementById('closeNoteBtn').onclick = () => noteOverlay.classList.add('hidden');
     document.getElementById('openGuideBtn').onclick = () => guideOverlay.classList.remove('hidden');
     document.getElementById('closeGuideBtn').onclick = () => guideOverlay.classList.add('hidden');
+    document.getElementById('restartBtn').onclick = () => location.reload();
     document.getElementById('closeQuizBtn').onclick = () => {
       quizOverlay.classList.add('hidden');
       noteOverlay.classList.add('hidden');
