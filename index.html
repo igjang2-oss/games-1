@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 1.5v</title>
+  <title>백룸 3D 맵 — 1.6v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -84,7 +84,6 @@
       display: none;
       background: radial-gradient(circle, rgba(210, 0, 0, 0.34) 28%, rgba(140, 0, 0, 0.65) 100%);
     }
-    /* 피 1 남았을 때 은은한 붉은 테두리 유지 */
     #lowHpOverlay {
       position: fixed;
       inset: 0;
@@ -319,7 +318,6 @@
       z-index: 12;
       pointer-events: none;
     }
-    /* 아이템 슬롯 1·2·3 */
     #invSlots {
       display: flex;
       gap: 6px;
@@ -420,7 +418,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.5v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.6v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -434,7 +432,7 @@
     </div>
   </div>
 
-  <!-- 2) 파티룸 (1~5명, 방장만 모드 설정/시작 가능) -->
+  <!-- 2) 파티룸 -->
   <div id="partyOverlay" class="overlay hidden">
     <div class="panel">
       <h1>파티룸</h1>
@@ -450,7 +448,7 @@
     </div>
   </div>
 
-  <!-- 3) 모드 설정 (방장 전용) -->
+  <!-- 3) 모드 설정 -->
   <div id="modeOverlay" class="overlay hidden">
     <div class="panel">
       <h1>모드 설정</h1>
@@ -468,7 +466,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (1.5v)</strong><br />
+    <strong>백룸 3D 맵 (1.6v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -489,7 +487,6 @@
   <div id="stabFlash"></div>
   <div id="blackoutOverlay"></div>
 
-  <!-- 아이템 슬롯 UI (1: 치료제, 2: 회복제, 3: 십자가) + 스태미나 -->
   <div id="statusHud">
     <div id="invSlots">
       <div class="inv-slot" id="slotHeal">
@@ -701,7 +698,6 @@
     let minimapTimer = 0;
     let netSyncTimer = 0;
 
-    // 1.5v 아이템 수량
     let healCount = 0;
     let staminaItemCount = 0;
     let crossCount = 0;
@@ -1168,6 +1164,7 @@
     let hunterAttackCooldown = 0;
     let monsterAttackCooldown = 0;
     let monsterSwingTimer = 0;
+    let monsterStunTimer = 0; // 괴물 타격 후 경직(피할 틈)
     let hunterChasing = false;
     let hunterLostTimer = 0;
     let monsterFreezeTimer = 0;
@@ -1272,6 +1269,9 @@
       if (hitCooldown > 0 || gameOver || catchCutsceneActive) return;
       playerHp--;
       hitCooldown = 1.2;
+      if (!isHunterAttack) {
+        monsterStunTimer = 2.5; // 생존 모드 괴물 타격 후 2.5초 정지(도망칠 틈)
+      }
       stabFlashEl.style.opacity = '0.85';
       setTimeout(() => { stabFlashEl.style.opacity = '0'; }, 220);
       updateLowHpOverlay();
@@ -1279,7 +1279,7 @@
         startCatchCutscene(false);
       } else {
         sfx.playWrong();
-        showAlert(isHunterAttack ? '술래에게 맞았습니다! (남은 체력: 1) — [1] 치료제로 회복하세요!' : '괴물에게 맞았습니다! (남은 체력: 1) — [1] 치료제로 회복하세요!');
+        showAlert(isHunterAttack ? '술래에게 맞았습니다! (남은 체력: 1) — [1] 치료제로 회복하세요!' : '괴물에게 맞았습니다! (2.5초간 괴물 경직!) [1] 치료제로 회복하세요!');
       }
     }
 
@@ -1445,7 +1445,6 @@
       }
     });
 
-    // 서랍 아이템 배분: 십자가 1개, 치료제 5개, 나머지는 회복제(스태미나) 확률
     function assignDrawerLoot() {
       const drawers = interactables.filter((it) => it.type === 'drawer');
       if (drawers.length === 0) return;
@@ -1688,6 +1687,7 @@
       hunterFreezeRemain = 0;
       hunterQuizActive = false;
       hunterQuizSolved = 0;
+      monsterStunTimer = 0;
       hunterVisionEl.style.display = 'none';
       playerHp = 2;
       healCount = 0;
@@ -1844,7 +1844,6 @@
         }
       }
 
-      // [1] 치료제 사용 (체력 1 -> 2 회복)
       if (e.code === 'Digit1' && healCount > 0) {
         if (playerHp >= 2) {
           showAlert('이미 체력이 가득 차 있습니다!');
@@ -1858,7 +1857,6 @@
         }
       }
 
-      // [2] 회복제 사용 (스태미나 회복)
       if (e.code === 'Digit2' && staminaItemCount > 0) {
         staminaItemCount--;
         stamina = maxStamina;
@@ -1869,7 +1867,6 @@
         showAlert('⚡ 회복제 사용! 스태미나가 100% 회복되었습니다.');
       }
 
-      // [3] 십자가 사용 (괴물/술래 정지)
       if (e.code === 'Digit3' && crossCount > 0) {
         crossCount--;
         updateInventoryUI();
@@ -2009,6 +2006,7 @@
       if (hunterAttackCooldown > 0) hunterAttackCooldown = Math.max(0, hunterAttackCooldown - dt);
       if (monsterAttackCooldown > 0) monsterAttackCooldown = Math.max(0, monsterAttackCooldown - dt);
       if (monsterSwingTimer > 0) monsterSwingTimer = Math.max(0, monsterSwingTimer - dt);
+      if (monsterStunTimer > 0) monsterStunTimer = Math.max(0, monsterStunTimer - dt);
 
       if (gameMode === 'hunter' && myRole === 'hunter') {
         const sees = canHunterSeeAnySurvivor();
@@ -2267,7 +2265,7 @@
             const nextX = previewMonster.position.clone().add(new THREE.Vector3(step.x, 0, 0));
             if (monsterFreezeTimer > 0) {
               monsterFreezeTimer = Math.max(0, monsterFreezeTimer - dt);
-            } else {
+            } else if (monsterStunTimer <= 0) {
               const movedX = !monsterCollides(nextX);
               if (movedX) previewMonster.position.x = nextX.x;
 
@@ -2293,7 +2291,7 @@
           }
 
           const ud = previewMonster.userData;
-          if (ud && ud.lArm && monsterFreezeTimer <= 0) {
+          if (ud && ud.lArm && monsterFreezeTimer <= 0 && monsterStunTimer <= 0) {
             const tAnim = now * 0.001 * (monsterState === 'chase' ? 14 : 6);
             const legSwing = Math.sin(tAnim) * (monsterState === 'chase' ? 0.65 : 0.38);
             ud.lLeg.rotation.x = -0.12 + legSwing;
@@ -2325,12 +2323,11 @@
 
           sfx.monsterTimer += dt;
           const stepGap = monsterState === 'chase' ? 0.36 : 0.72;
-          if (sfx.monsterTimer > stepGap) {
+          if (sfx.monsterTimer > stepGap && monsterFreezeTimer <= 0 && monsterStunTimer <= 0) {
             sfx.monsterTimer = 0;
             sfx.playMonsterStep(distPlayer);
           }
 
-          // 배회할 때는 1.8초 간격, 추격 중일 때는 1.1초 간격으로 숨소리 재생
           sfx.breathTimer += dt;
           const breathGap = monsterState === 'chase' ? 1.1 : 1.8;
           if (sfx.breathTimer > breathGap) {
@@ -2347,7 +2344,7 @@
             }
           }
 
-          if (distXZ < 1.85 && !hidingVent && !catchCutsceneActive && monsterAttackCooldown <= 0) {
+          if (distXZ < 1.85 && !hidingVent && !catchCutsceneActive && monsterAttackCooldown <= 0 && monsterStunTimer <= 0) {
             monsterAttackCooldown = 2.0;
             monsterSwingTimer = 0.45;
             takeHit(false);
