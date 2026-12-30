@@ -1939,7 +1939,6 @@
       }
       staminaBarEl.style.width = `${(stamina / maxStamina) * 100}%`;
 
-      if (isHunter) {
       if (isMoving) {
         const baseSpeed = isRunning ? 6.0 : 3.6;
         const speed = (gameMode === 'hunter' && myRole === 'hunter') ? baseSpeed * 1.15 : baseSpeed;
