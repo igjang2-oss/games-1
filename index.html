@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 1.6v</title>
+  <title>백룸 3D 맵 — 1.7v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,7 +418,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.6v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.7v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -466,7 +466,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (1.6v)</strong><br />
+    <strong>백룸 3D 맵 (1.7v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -1165,6 +1165,8 @@
     let monsterAttackCooldown = 0;
     let monsterSwingTimer = 0;
     let monsterStunTimer = 0; // 괴물 타격 후 경직(피할 틈)
+    let spyAttackCooldown = 0; // 스파이 기습 쿨타임
+    let spyFreezeRemain = 0;   // 스파이 십자가 정지 시간
     let hunterChasing = false;
     let hunterLostTimer = 0;
     let monsterFreezeTimer = 0;
@@ -1379,6 +1381,16 @@
             hunterQuizActive = true;
             showAlert('✝ 십자가에 맞았습니다! 17초 정지! (영어 1문제당 5초 감소)');
             openHunterUnfreezeQuiz();
+          } else if (gameMode === 'spy' && myRole === 'spy' && left > 0.5) {
+            spyFreezeRemain = Math.max(spyFreezeRemain, left);
+            showAlert('✝ 생존자의 십자가에 정체가 들켜 5초간 정지되었습니다!');
+          }
+        }
+
+        if (gameMode === 'spy' && myRole === 'spy' && gameStarted && !gameOver) {
+          const otherSurvivors = sortedIds.filter((id) => id !== myId && (players[id]?.role !== 'spy'));
+          if (otherSurvivors.length > 0 && otherSurvivors.every((id) => players[id].alive === false || players[id].escaped)) {
+            showResult('스파이 승리!', '모든 생존자를 제거했습니다!');
           }
         }
 
@@ -1411,6 +1423,11 @@
               showAlert('술래가 환풍구를 확인해 밖으로 끌어냈습니다!');
             }
           }
+          if (gameMode === 'spy' && myRole === 'survivor' && gameStarted && !gameOver) {
+            if (roomStateData.lastSpyKillTarget === myId && roomStateData.lastSpyKillTime && Date.now() - roomStateData.lastSpyKillTime < 600) {
+              startCatchCutscene(true, { x: roomStateData.lastSpyX || 0, z: roomStateData.lastSpyZ || -4 });
+            }
+          }
         });
       });
     }
@@ -1441,6 +1458,30 @@
         } else {
           hunterAttackCooldown = 0.6;
           sfx.playMonsterStep(2);
+        }
+      } else if (gameMode === 'spy' && myRole === 'spy' && roleRevealed && spyAttackCooldown <= 0 && spyFreezeRemain <= 0) {
+        let killId = null;
+        for (const pid of Object.keys(remotePlayers)) {
+          const rp = remotePlayers[pid];
+          if (!rp || !rp.mesh.visible) continue;
+          const d = Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z);
+          if (d < 2.6) {
+            killId = pid;
+            break;
+          }
+        }
+        if (killId) {
+          spyAttackCooldown = 10.0;
+          sfx.playCaught();
+          if (roomCode) {
+            updateRoomState(roomCode, {
+              lastSpyKillTarget: killId,
+              lastSpyKillTime: Date.now(),
+              lastSpyX: myPos.x,
+              lastSpyZ: myPos.z
+            });
+          }
+          showAlert('기습 성공! (다음 기습 쿨타임: 10초)');
         }
       }
     });
@@ -1688,6 +1729,8 @@
       hunterQuizActive = false;
       hunterQuizSolved = 0;
       monsterStunTimer = 0;
+      spyAttackCooldown = 0;
+      spyFreezeRemain = 0;
       hunterVisionEl.style.display = 'none';
       playerHp = 2;
       healCount = 0;
@@ -1805,7 +1848,16 @@
               ventOverlay.style.display = 'block';
             }
           } else if (target.type === 'keypad') {
-            if (!target.isOpen) openKeypadQuiz(target);
+            if (gameMode === 'spy' && myRole === 'spy' && target.isOpen) {
+              target.isOpen = false;
+              keypadsSolved = Math.max(0, keypadsSolved - 1);
+              hudKeypadEl.textContent = `${keypadsSolved} / 3`;
+              if (roomCode) updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: false });
+              sfx.playWrong();
+              showAlert('사보타주 성공! 키패드를 다시 잠갔습니다.');
+            } else if (!target.isOpen) {
+              openKeypadQuiz(target);
+            }
           } else if (target.type === 'exit') {
             if (exitsOpen) {
               if (roomCode) updatePlayer(roomCode, getMyId(), { escaped: true });
@@ -1870,13 +1922,32 @@
       if (e.code === 'Digit3' && crossCount > 0) {
         crossCount--;
         updateInventoryUI();
-        const freezeSec = gameMode === 'hunter' ? 17 : 5;
-        monsterFreezeTimer = freezeSec;
-        if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
-        sfx.playSuccess();
-        flashOverlayEl.style.opacity = '0.9';
-        setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-        showAlert(gameMode === 'hunter' ? '✝ 십자가 발동! 술래가 17초간 정지했습니다!' : '✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+        if (gameMode === 'spy') {
+          let detected = false;
+          for (const pid of Object.keys(remotePlayers)) {
+            const rp = remotePlayers[pid];
+            if (!rp) continue;
+            const d = Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z);
+            if (d <= 10) detected = true;
+          }
+          if (detected) {
+            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + 5000 });
+            sfx.playSuccess();
+            flashOverlayEl.style.opacity = '0.9';
+            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+            showAlert('✝ 십자가가 빛납니다! 근처 스파이를 5초간 봉인했습니다!');
+          } else {
+            showAlert('✝ 십자가가 조용합니다... (10m 이내 스파이 없음)');
+          }
+        } else {
+          const freezeSec = gameMode === 'hunter' ? 17 : 5;
+          monsterFreezeTimer = freezeSec;
+          if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
+          sfx.playSuccess();
+          flashOverlayEl.style.opacity = '0.9';
+          setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+          showAlert(gameMode === 'hunter' ? '✝ 십자가 발동! 술래가 17초간 정지했습니다!' : '✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+        }
       }
     });
 
@@ -2007,15 +2078,27 @@
       if (monsterAttackCooldown > 0) monsterAttackCooldown = Math.max(0, monsterAttackCooldown - dt);
       if (monsterSwingTimer > 0) monsterSwingTimer = Math.max(0, monsterSwingTimer - dt);
       if (monsterStunTimer > 0) monsterStunTimer = Math.max(0, monsterStunTimer - dt);
+      if (spyAttackCooldown > 0) spyAttackCooldown = Math.max(0, spyAttackCooldown - dt);
+      if (spyFreezeRemain > 0) spyFreezeRemain = Math.max(0, spyFreezeRemain - dt);
 
-      if (gameMode === 'hunter' && myRole === 'hunter') {
-        const sees = canHunterSeeAnySurvivor();
-        if (sees) {
-          if (!hunterChasing) {
-            hunterChasing = true;
-            sfx.playMonsterGrowl(1, true);
-            showAlert('생존자를 발견했습니다! 추격 속도 증가!');
+      if (gameMode === 'spy' && myRole === 'spy' && roleRevealed && spyAttackCooldown <= 0 && spyFreezeRemain <= 0) {
+        let canStab = false;
+        for (const pid of Object.keys(remotePlayers)) {
+          const rp = remotePlayers[pid];
+          if (!rp || !rp.mesh.visible) continue;
+          if (Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z) < 2.6) {
+            canStab = true;
+            break;
           }
+        }
+        crosshairEl.style.background = canStab ? '#ff3838' : 'rgba(255, 250, 180, 0.85)';
+        crosshairEl.style.width = canStab ? '10px' : '6px';
+        crosshairEl.style.height = canStab ? '10px' : '6px';
+      } else {
+        crosshairEl.style.background = 'rgba(255, 250, 180, 0.85)';
+        crosshairEl.style.width = '6px';
+        crosshairEl.style.height = '6px';
+      }
           hunterLostTimer = 0;
         } else if (hunterChasing) {
           hunterLostTimer += dt;
@@ -2093,8 +2176,8 @@
         renderer.render(scene, camera);
         return;
       }
-
-      const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0));
+      const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0))
+        || (gameMode === 'spy' && myRole === 'spy' && spyFreezeRemain > 0);
       let fwd = 0, right = 0;
       if (!hidingVent && !hunterLocked) {
         if (keys['KeyW']) fwd += 1;
@@ -2382,7 +2465,11 @@
       } else if (near) {
         promptEl.style.display = 'block';
         if (near.type === 'keypad') {
-          promptEl.textContent = near.isOpen ? '키패드 해제 완료' : '[E] 영어 키패드 풀기';
+          if (gameMode === 'spy' && myRole === 'spy' && near.isOpen) {
+            promptEl.textContent = '[E] 키패드 사보타주 (다시 잠그기)';
+          } else {
+            promptEl.textContent = near.isOpen ? '키패드 해제 완료' : '[E] 영어 키패드 풀기';
+          }
         } else if (near.type === 'exit') {
           promptEl.textContent = exitsOpen ? '[E] 빛 속으로 탈출하기!' : '탈출구 (철창 잠김)';
         } else if (near.type === 'vent') {
