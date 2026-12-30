@@ -375,7 +375,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.1v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.2v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -1018,7 +1018,8 @@
     let lastMonsterPos = new THREE.Vector3();
     let lastMonsterCell = { r: -1, c: -1 };
     let gameOver = false;
-    let stamina = 100;
+    let maxStamina = 70; // 일반 플레이어: 기존 100의 70%
+    let stamina = maxStamina;
     let hasCross = false;
     let monsterFreezeTimer = 0;
     let catchCutsceneActive = false;
@@ -1659,7 +1660,7 @@
                 sfx.playSuccess();
                 showAlert('✝ 십자가를 발견했습니다! [F] 키로 술래/괴물을 정지시킬 수 있습니다!');
               } else if (target.loot === 'stamina') {
-                stamina = Math.min(100, stamina + 40);
+                stamina = Math.min(maxStamina, stamina + 40);
                 sfx.playSuccess();
                 showAlert('⚡ 에너지 음료를 찾았습니다! 스태미나 +40 회복');
               } else {
@@ -1923,22 +1924,22 @@
       }
 
       const isMoving = fwd !== 0 || right !== 0;
-      const isRunning = isMoving && !!keys['ShiftLeft'] && stamina > 5;
+      const isHunter = (gameMode === 'hunter' && myRole === 'hunter');
+      // 사냥 모드 술래는 최대 스태미나 50%, 일반 플레이어는 70%
+      maxStamina = isHunter ? 50 : 70;
+      if (stamina > maxStamina) stamina = maxStamina;
+
+      const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
+      const isRunning = isMoving && holdingShift && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
-      } else {
-        stamina = Math.min(100, stamina + 12 * dt);
+      } else if (!holdingShift) {
+        // Shift를 떼었을 때만 스태미나가 자동 회복되도록 수정
+        stamina = Math.min(maxStamina, stamina + 12 * dt);
       }
-      staminaBarEl.style.width = `${stamina}%`;
+      staminaBarEl.style.width = `${(stamina / maxStamina) * 100}%`;
 
-      if (gameMode === 'hunter' && myRole === 'hunter') {
-        sfx.breathTimer += dt;
-        if (sfx.breathTimer > 1.8) {
-          sfx.breathTimer = 0;
-          sfx.playMonsterBreath(1);
-        }
-      }
-
+      if (isHunter) {
       if (isMoving) {
         const baseSpeed = isRunning ? 6.0 : 3.6;
         const speed = (gameMode === 'hunter' && myRole === 'hunter') ? baseSpeed * 1.15 : baseSpeed;
