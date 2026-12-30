@@ -2099,6 +2099,16 @@
         crosshairEl.style.width = '6px';
         crosshairEl.style.height = '6px';
       }
+
+      if (gameMode === 'hunter' && myRole === 'hunter') {
+        if (hunterFreezeRemain > 0) {
+          hunterFreezeRemain = Math.max(0, hunterFreezeRemain - dt);
+        }
+        if (canHunterSeeAnySurvivor()) {
+          if (!hunterChasing) {
+            hunterChasing = true;
+            sfx.playMonsterGrowl(1, true);
+          }
           hunterLostTimer = 0;
         } else if (hunterChasing) {
           hunterLostTimer += dt;
