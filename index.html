@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 천장 · 은은한 조명 · 가구 애니메이션</title>
+  <title>백룸 3D 맵 — 1.5v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -83,6 +83,15 @@
       z-index: 6;
       display: none;
       background: radial-gradient(circle, rgba(210, 0, 0, 0.34) 28%, rgba(140, 0, 0, 0.65) 100%);
+    }
+    /* 피 1 남았을 때 은은한 붉은 테두리 유지 */
+    #lowHpOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      display: none;
+      background: radial-gradient(circle, rgba(200, 0, 0, 0) 45%, rgba(180, 0, 0, 0.42) 100%);
     }
     #stabFlash {
       position: fixed;
@@ -310,19 +319,47 @@
       z-index: 12;
       pointer-events: none;
     }
-    #crossBadge {
-      background: rgba(20, 18, 8, 0.86);
-      border: 1px solid rgba(255, 224, 102, 0.75);
-      color: #ffe066;
-      padding: 6px 12px;
+    /* 아이템 슬롯 1·2·3 */
+    #invSlots {
+      display: flex;
+      gap: 6px;
+    }
+    .inv-slot {
+      width: 58px;
+      padding: 6px 4px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      background: rgba(18, 16, 8, 0.85);
+      border: 1px solid rgba(255, 240, 130, 0.35);
+      text-align: center;
+      font-size: 0.76rem;
+      color: #c9be82;
+      position: relative;
+    }
+    .inv-slot.active {
+      border-color: #fffa87;
+      color: #fff6c2;
+      box-shadow: 0 0 10px rgba(255, 240, 130, 0.28);
+    }
+    .inv-slot .inv-key {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 0.68rem;
+      color: #fffa87;
       font-weight: bold;
-      display: none;
-      box-shadow: 0 0 12px rgba(255, 224, 102, 0.35);
+    }
+    .inv-slot .inv-icon {
+      font-size: 1.05rem;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+    .inv-slot .inv-count {
+      font-weight: bold;
+      color: #7bed9f;
+      font-size: 0.78rem;
     }
     #staminaWrap {
-      width: 170px;
+      width: 186px;
       height: 12px;
       background: rgba(12, 10, 4, 0.82);
       border: 1px solid rgba(255, 240, 130, 0.4);
@@ -335,7 +372,6 @@
       background: linear-gradient(90deg, #e6c64d, #7bed9f);
       transition: width 0.08s linear;
     }
-    /* 젤다 야숨 스타일 스태미나 탈진 깜빡임 애니메이션 */
     @keyframes staminaBlink {
       0%, 100% { opacity: 1; background: #ff4757; }
       50% { opacity: 0.35; background: #ff6b81; }
@@ -374,6 +410,7 @@
   <canvas id="gameCanvas"></canvas>
   <div id="crosshair"></div>
   <div id="vignette"></div>
+  <div id="lowHpOverlay"></div>
   <div id="hunterVision"></div>
   <div id="ventOverlay"></div>
   <div id="minimapWrap"><canvas id="minimapCanvas" width="148" height="148"></canvas></div>
@@ -383,7 +420,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.4v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 1.5v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -431,10 +468,11 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵</strong><br />
+    <strong>백룸 3D 맵 (1.5v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
-    <strong>E</strong>: 옷장 / 서랍 / 환풍구
+    <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
+    <strong>1</strong>: 치료제 | <strong>2</strong>: 회복제 | <strong>3</strong>: 십자가
   </div>
 
   <div id="hud">
@@ -451,8 +489,28 @@
   <div id="stabFlash"></div>
   <div id="blackoutOverlay"></div>
 
+  <!-- 아이템 슬롯 UI (1: 치료제, 2: 회복제, 3: 십자가) + 스태미나 -->
   <div id="statusHud">
-    <div id="crossBadge">✝ 십자가 소지 중 ([F] 괴물 정지)</div>
+    <div id="invSlots">
+      <div class="inv-slot" id="slotHeal">
+        <span class="inv-key">1</span>
+        <div class="inv-icon">💊</div>
+        <div>치료제</div>
+        <div class="inv-count" id="countHeal">0</div>
+      </div>
+      <div class="inv-slot" id="slotStamina">
+        <span class="inv-key">2</span>
+        <div class="inv-icon">⚡</div>
+        <div>회복제</div>
+        <div class="inv-count" id="countStamina">0</div>
+      </div>
+      <div class="inv-slot" id="slotCross">
+        <span class="inv-key">3</span>
+        <div class="inv-icon">✝</div>
+        <div>십자가</div>
+        <div class="inv-count" id="countCross">0</div>
+      </div>
+    </div>
     <div id="staminaWrap"><div id="staminaBar"></div></div>
   </div>
 
@@ -567,9 +625,6 @@
       '10. 전치사: on the desk(위), in the sky(안), at school(장소)'
     ];
 
-    // -----------------------------------------
-    // [최적화] 픽셀 비율을 1.0으로 고정해 저사양/학교 PC 렉 대폭 감소
-    // -----------------------------------------
     const canvas = document.getElementById('gameCanvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(1);
@@ -587,9 +642,6 @@
     const flashlight = new THREE.SpotLight(0xfff5d6, 0, 22, Math.PI / 5.2, 0.55, 1.2);
     scene.add(flashlight, flashlight.target);
 
-    // -----------------------------------------
-    // [복구] DOM 요소 및 핵심 게임 상태 변수 선언
-    // -----------------------------------------
     const lobbyOverlay = document.getElementById('lobbyOverlay');
     const partyOverlay = document.getElementById('partyOverlay');
     const modeOverlay = document.getElementById('modeOverlay');
@@ -600,13 +652,13 @@
     const hudRoomEl = document.getElementById('hudRoom');
     const crosshairEl = document.getElementById('crosshair');
     const vignetteEl = document.getElementById('vignette');
+    const lowHpOverlayEl = document.getElementById('lowHpOverlay');
     const hunterVisionEl = document.getElementById('hunterVision');
     const ventOverlay = document.getElementById('ventOverlay');
     const minimapWrapEl = document.getElementById('minimapWrap');
     const minimapCanvas = document.getElementById('minimapCanvas');
     const minimapCtx = minimapCanvas.getContext('2d');
     const statusHudEl = document.getElementById('statusHud');
-    const crossBadgeEl = document.getElementById('crossBadge');
     const staminaBarEl = document.getElementById('staminaBar');
     const quizOverlay = document.getElementById('quizOverlay');
     const noteOverlay = document.getElementById('noteOverlay');
@@ -619,6 +671,13 @@
     const blackoutOverlayEl = document.getElementById('blackoutOverlay');
     const openModeBtn = document.getElementById('openModeBtn');
     const waitHostMsg = document.getElementById('waitHostMsg');
+
+    const slotHealEl = document.getElementById('slotHeal');
+    const slotStaminaEl = document.getElementById('slotStamina');
+    const slotCrossEl = document.getElementById('slotCross');
+    const countHealEl = document.getElementById('countHeal');
+    const countStaminaEl = document.getElementById('countStamina');
+    const countCrossEl = document.getElementById('countCross');
 
     let gameStarted = false;
     const keys = {};
@@ -641,6 +700,20 @@
     let hunterQuizSolved = 0;
     let minimapTimer = 0;
     let netSyncTimer = 0;
+
+    // 1.5v 아이템 수량
+    let healCount = 0;
+    let staminaItemCount = 0;
+    let crossCount = 0;
+
+    function updateInventoryUI() {
+      countHealEl.textContent = healCount;
+      countStaminaEl.textContent = staminaItemCount;
+      countCrossEl.textContent = crossCount;
+      slotHealEl.classList.toggle('active', healCount > 0);
+      slotStaminaEl.classList.toggle('active', staminaItemCount > 0);
+      slotCrossEl.classList.toggle('active', crossCount > 0);
+    }
 
     function updateHostControls() {
       if (!openModeBtn || !waitHostMsg) return;
@@ -1007,7 +1080,6 @@
             panel.position.set(x, WALL_H - 0.02, z);
             scene.add(panel);
 
-            // [최적화] PointLight 개수를 절반 이하로 줄여 GPU 부하 대폭 절감
             if (r % 6 === 1 && c % 6 === 1) {
               const pLight = new THREE.PointLight(0xfff1a8, 1.25, 18, 1.4);
               pLight.position.set(x, WALL_H - 0.35, z);
@@ -1088,17 +1160,16 @@
     let lastMonsterPos = new THREE.Vector3();
     let lastMonsterCell = { r: -1, c: -1 };
     let gameOver = false;
-    let maxStamina = 70; // 일반 플레이어: 기존 100의 70%
+    let maxStamina = 70;
     let stamina = maxStamina;
-    let staminaExhausted = false; // 젤다 야숨 스타일 탈진 상태
-    let playerHp = 2; // 2대 맞으면 탈락
-    let hitCooldown = 0; // 피격 무적 시간
-    let hunterAttackCooldown = 0; // 술래 공격 쿨타임 (적중 시 3초)
-    let monsterAttackCooldown = 0; // AI 괴물 공격 쿨타임
-    let monsterSwingTimer = 0; // AI 괴물 팔 휘두르기 애니메이션
-    let hunterChasing = false; // 사냥 모드 술래가 플레이어를 발견했는지
-    let hunterLostTimer = 0; // 사냥 모드 술래 시야 이탈 타이머
-    let hasCross = false;
+    let staminaExhausted = false;
+    let playerHp = 2;
+    let hitCooldown = 0;
+    let hunterAttackCooldown = 0;
+    let monsterAttackCooldown = 0;
+    let monsterSwingTimer = 0;
+    let hunterChasing = false;
+    let hunterLostTimer = 0;
     let monsterFreezeTimer = 0;
     let catchCutsceneActive = false;
     let catchCutsceneMode = 'monster';
@@ -1164,7 +1235,6 @@
       const dist = toPlayer.length();
       if (dist > 22) return false;
 
-      // 생존 모드 괴물 시야각 150도 제한 (정면 기준 좌우 75도)
       const fwd = new THREE.Vector3(Math.sin(previewMonster.rotation.y), 0, Math.cos(previewMonster.rotation.y)).normalize();
       const dirXZ = new THREE.Vector3(toPlayer.x, 0, toPlayer.z).normalize();
       if (fwd.dot(dirXZ) < Math.cos((75 * Math.PI) / 180)) return false;
@@ -1175,7 +1245,6 @@
       return hits.length === 0;
     }
 
-    // 사냥 모드 술래가 생존자를 보고 있는지 확인 (화면 중앙 기준)
     function canHunterSeeAnySurvivor() {
       const eye = myPos.clone();
       const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
@@ -1195,23 +1264,28 @@
       return false;
     }
 
-    // 플레이어 피격 처리 (2대 맞으면 끝, 1대는 붉은 깜빡임)
+    function updateLowHpOverlay() {
+      lowHpOverlayEl.style.display = (playerHp === 1 && !gameOver) ? 'block' : 'none';
+    }
+
     function takeHit(isHunterAttack = false) {
       if (hitCooldown > 0 || gameOver || catchCutsceneActive) return;
       playerHp--;
       hitCooldown = 1.2;
       stabFlashEl.style.opacity = '0.85';
       setTimeout(() => { stabFlashEl.style.opacity = '0'; }, 220);
+      updateLowHpOverlay();
       if (playerHp <= 0) {
         startCatchCutscene(false);
       } else {
         sfx.playWrong();
-        showAlert(isHunterAttack ? '술래에게 맞았습니다! (남은 체력: 1)' : '괴물에게 맞았습니다! (남은 체력: 1)');
+        showAlert(isHunterAttack ? '술래에게 맞았습니다! (남은 체력: 1) — [1] 치료제로 회복하세요!' : '괴물에게 맞았습니다! (남은 체력: 1) — [1] 치료제로 회복하세요!');
       }
     }
 
     function showResult(title, desc) {
       gameOver = true;
+      updateLowHpOverlay();
       document.exitPointerLock?.();
       resultTitleEl.textContent = title;
       resultDescEl.textContent = desc;
@@ -1321,19 +1395,9 @@
           const rp = remotePlayers[pid];
           rp.targetX = p.x || 0;
           rp.targetZ = p.z || -4;
-          if (roomStateData.freezeUntil && roomStateData.freezeUntil > Date.now()) {
-            const left = (roomStateData.freezeUntil - Date.now()) / 1000;
-            monsterFreezeTimer = Math.max(monsterFreezeTimer, left);
-            if (gameMode === 'hunter' && myRole === 'hunter' && !hunterQuizActive && left > 0.5) {
-              hunterFreezeRemain = Math.max(hunterFreezeRemain, 17);
-              hunterQuizSolved = 0;
-              hunterQuizActive = true;
-              showAlert('✝ 십자가에 맞았습니다! 17초 정지! (영어 1문제당 5초 감소)');
-              openHunterUnfreezeQuiz();
-            }
-          }
+          rp.targetYaw = p.yaw || 0;
+          rp.mesh.visible = (p.alive !== false && !p.escaped);
 
-          // 사냥 모드에서 술래의 공격 / 환풍구 강제 끌어내기 수신
           if (gameMode === 'hunter' && myRole === 'survivor' && gameStarted && !gameOver) {
             if (roomStateData.lastHitTarget === myId && roomStateData.lastHitTime && Date.now() - roomStateData.lastHitTime < 600) {
               takeHit(true);
@@ -1358,7 +1422,6 @@
         canvas.requestPointerLock?.();
         return;
       }
-      // 사냥 모드 술래 좌클릭 공격 (적중 시 3초간 달리기/공격 불가)
       if (gameMode === 'hunter' && myRole === 'hunter' && hunterAttackCooldown <= 0 && hunterFreezeRemain <= 0) {
         let hitId = null;
         for (const pid of Object.keys(remotePlayers)) {
@@ -1382,20 +1445,22 @@
       }
     });
 
+    // 서랍 아이템 배분: 십자가 1개, 치료제 5개, 나머지는 회복제(스태미나) 확률
     function assignDrawerLoot() {
       const drawers = interactables.filter((it) => it.type === 'drawer');
       if (drawers.length === 0) return;
-      const crossIdx = Math.floor(Math.random() * drawers.length);
-      drawers.forEach((d, idx) => {
+      const indices = drawers.map((_, i) => i).sort(() => Math.random() - 0.5);
+      drawers.forEach((d) => {
         d.looted = false;
-        if (idx === crossIdx) {
-          d.loot = 'cross';
-        } else if (Math.random() < 0.3) {
-          d.loot = 'stamina';
-        } else {
-          d.loot = 'none';
-        }
+        d.loot = 'none';
       });
+      if (indices.length > 0) drawers[indices[0]].loot = 'cross';
+      for (let i = 1; i < Math.min(6, indices.length); i++) {
+        drawers[indices[i]].loot = 'heal';
+      }
+      for (let i = 6; i < indices.length; i++) {
+        if (Math.random() < 0.45) drawers[indices[i]].loot = 'stamina';
+      }
     }
     assignDrawerLoot();
 
@@ -1624,6 +1689,12 @@
       hunterQuizActive = false;
       hunterQuizSolved = 0;
       hunterVisionEl.style.display = 'none';
+      playerHp = 2;
+      healCount = 0;
+      staminaItemCount = 0;
+      crossCount = 0;
+      updateInventoryUI();
+      updateLowHpOverlay();
       if (gameMode === 'spy') {
         showAlert('스파이 모드 시작! 10초 뒤 역할이 공개됩니다.');
       } else if (gameMode === 'hunter') {
@@ -1688,12 +1759,6 @@
       partyOverlay.classList.remove('hidden');
     };
 
-    canvas.addEventListener('click', () => {
-      if (!gameStarted) return;
-      if (!quizOverlay.classList.contains('hidden') || !noteOverlay.classList.contains('hidden')) return;
-      canvas.requestPointerLock?.();
-    });
-
     window.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === canvas && gameStarted && !hidingVent) {
         yaw -= e.movementX * 0.0025;
@@ -1704,7 +1769,8 @@
 
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
-      if (!gameStarted) return;
+      if (!gameStarted || gameOver) return;
+
       if (e.code === 'KeyE') {
         if (hidingVent) {
           sfx.playInteract();
@@ -1753,14 +1819,20 @@
             if (target.isOpen && !target.looted) {
               target.looted = true;
               if (target.loot === 'cross') {
-                hasCross = true;
-                crossBadgeEl.style.display = 'block';
+                crossCount++;
+                updateInventoryUI();
                 sfx.playSuccess();
-                showAlert('✝ 십자가를 발견했습니다! [F] 키로 술래/괴물을 정지시킬 수 있습니다!');
+                showAlert('✝ 십자가를 획득했습니다! [3] 키로 사용');
+              } else if (target.loot === 'heal') {
+                healCount++;
+                updateInventoryUI();
+                sfx.playSuccess();
+                showAlert('💊 치료제를 획득했습니다! [1] 키로 사용');
               } else if (target.loot === 'stamina') {
-                stamina = Math.min(maxStamina, stamina + 40);
+                staminaItemCount++;
+                updateInventoryUI();
                 sfx.playSuccess();
-                showAlert('⚡ 에너지 음료를 찾았습니다! 스태미나 +40 회복');
+                showAlert('⚡ 회복제를 획득했습니다! [2] 키로 사용');
               } else {
                 showAlert('서랍이 비어 있습니다.');
               }
@@ -1771,9 +1843,36 @@
           }
         }
       }
-      if (e.code === 'KeyF' && hasCross && !gameOver) {
-        hasCross = false;
-        crossBadgeEl.style.display = 'none';
+
+      // [1] 치료제 사용 (체력 1 -> 2 회복)
+      if (e.code === 'Digit1' && healCount > 0) {
+        if (playerHp >= 2) {
+          showAlert('이미 체력이 가득 차 있습니다!');
+        } else {
+          healCount--;
+          playerHp = 2;
+          updateInventoryUI();
+          updateLowHpOverlay();
+          sfx.playSuccess();
+          showAlert('💊 치료제 사용! 체력이 회복되었습니다.');
+        }
+      }
+
+      // [2] 회복제 사용 (스태미나 회복)
+      if (e.code === 'Digit2' && staminaItemCount > 0) {
+        staminaItemCount--;
+        stamina = maxStamina;
+        staminaExhausted = false;
+        staminaBarEl.classList.remove('exhausted');
+        updateInventoryUI();
+        sfx.playSuccess();
+        showAlert('⚡ 회복제 사용! 스태미나가 100% 회복되었습니다.');
+      }
+
+      // [3] 십자가 사용 (괴물/술래 정지)
+      if (e.code === 'Digit3' && crossCount > 0) {
+        crossCount--;
+        updateInventoryUI();
         const freezeSec = gameMode === 'hunter' ? 17 : 5;
         monsterFreezeTimer = freezeSec;
         if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
@@ -1781,33 +1880,6 @@
         flashOverlayEl.style.opacity = '0.9';
         setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
         showAlert(gameMode === 'hunter' ? '✝ 십자가 발동! 술래가 17초간 정지했습니다!' : '✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
-      }
-      if (e.code === 'KeyT' && monsterSpawned && !gameOver) {
-        const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-        let placed = false;
-        for (const dist of [5.0, 4.0, 3.0, 2.0]) {
-          const sx = myPos.x + fwd.x * dist;
-          const sz = myPos.z + fwd.z * dist;
-          const c = Math.floor(sx / CELL + W / 2);
-          const r = Math.floor(sz / CELL + H / 2);
-          if (r >= 0 && r < H && c >= 0 && c < W && GRID[r][c] !== 1 && GRID[r][c] !== 9) {
-            previewMonster.position.set(
-              (c - W / 2 + 0.5) * CELL,
-              0,
-              (r - H / 2 + 0.5) * CELL
-            );
-            placed = true;
-            break;
-          }
-        }
-        if (!placed) {
-          previewMonster.position.copy(pickRandomWalkablePos());
-        }
-        monsterState = 'patrol';
-        monsterStuckTimer = 0;
-        lastMonsterPos.copy(previewMonster.position);
-        monsterTarget = pickNextNeighborCell(previewMonster.position);
-        showAlert('[테스트] 괴물을 앞 복도로 불렀습니다! (배회 중)');
       }
     });
 
@@ -1922,7 +1994,6 @@
         return;
       }
 
-      // 전 인원이 완전히 동일한 시작 시각(roomStartTimeMs)으로 경과 시간 계산
       const elapsedSec = Math.max(0, (Date.now() - roomStartTimeMs) / 1000);
       const remain = Math.max(0, 180 - elapsedSec);
       const mm = String(Math.floor(remain / 60)).padStart(2, '0');
@@ -1939,7 +2010,6 @@
       if (monsterAttackCooldown > 0) monsterAttackCooldown = Math.max(0, monsterAttackCooldown - dt);
       if (monsterSwingTimer > 0) monsterSwingTimer = Math.max(0, monsterSwingTimer - dt);
 
-      // 사냥 모드 술래 시야: 평소에는 일반 화면, 플레이어 발견 시 붉은색 시야 + 속도 증가 + 발견 시 1회 울음소리
       if (gameMode === 'hunter' && myRole === 'hunter') {
         const sees = canHunterSeeAnySurvivor();
         if (sees) {
@@ -2037,12 +2107,10 @@
 
       const isMoving = fwd !== 0 || right !== 0;
       const isHunter = (gameMode === 'hunter' && myRole === 'hunter');
-      // 사냥 모드 술래는 최대 스태미나 50%, 일반 플레이어는 70%
       maxStamina = isHunter ? 50 : 70;
       if (stamina > maxStamina) stamina = maxStamina;
 
       const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
-      // 사냥 모드 술래는 직접 뛸 수 없음 (발견 시 자동 가속)
       const isRunning = !isHunter && isMoving && holdingShift && !staminaExhausted && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
@@ -2051,21 +2119,18 @@
           staminaBarEl.classList.add('exhausted');
         }
       } else if (staminaExhausted) {
-        // 탈진 시 평소의 70% 속도(12 * 0.7 = 8.4)로 회복
         stamina = Math.min(maxStamina, stamina + 12 * 0.7 * dt);
         if (stamina >= maxStamina) {
           staminaExhausted = false;
           staminaBarEl.classList.remove('exhausted');
         }
       } else if (!holdingShift) {
-        // Shift를 떼었을 때만 스태미나가 자동 회복되도록 수정
         stamina = Math.min(maxStamina, stamina + 12 * dt);
       }
       staminaBarEl.style.width = `${(stamina / maxStamina) * 100}%`;
 
       if (isMoving) {
         const baseSpeed = isRunning ? 6.0 : 3.6;
-        // 술래는 평소 걷기 속도(공격 적중 시 3초 감속), 발견 시 자동 추격 가속
         const speed = isHunter
           ? (hunterAttackCooldown > 0 ? 3.2 : (hunterChasing ? 5.6 : 3.8))
           : baseSpeed;
@@ -2110,7 +2175,6 @@
         ceilingLights[i].intensity = flicker > 0.78 ? 0.08 : 0.85;
       }
 
-      // [최적화] 미니맵은 매 프레임이 아닌 0.1초(초당 10회)마다 갱신
       minimapTimer += dt;
       if (minimapTimer >= 0.1) {
         minimapTimer = 0;
@@ -2236,7 +2300,6 @@
             ud.rLeg.rotation.x = -0.12 - legSwing;
 
             if (monsterSwingTimer > 0) {
-              // 공격 시 팔 크게 휘두르기
               ud.lArm.rotation.x = -2.4;
               ud.rArm.rotation.x = -2.4;
               ud.lowerJaw.position.y = -0.12;
@@ -2267,7 +2330,7 @@
             sfx.playMonsterStep(distPlayer);
           }
 
-          // 배회할 때는 1.8초 간격, 추격 중일 때는 가쁘게 1.1초 간격으로 숨소리 재생
+          // 배회할 때는 1.8초 간격, 추격 중일 때는 1.1초 간격으로 숨소리 재생
           sfx.breathTimer += dt;
           const breathGap = monsterState === 'chase' ? 1.1 : 1.8;
           if (sfx.breathTimer > breathGap) {
@@ -2284,7 +2347,6 @@
             }
           }
 
-          // AI 괴물 공격 (팔 휘두르기 + 2대 맞으면 끝)
           if (distXZ < 1.85 && !hidingVent && !catchCutsceneActive && monsterAttackCooldown <= 0) {
             monsterAttackCooldown = 2.0;
             monsterSwingTimer = 0.45;
