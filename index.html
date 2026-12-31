@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.9v</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>백룸 3D 맵 — 3.0v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -13,10 +13,11 @@
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
       user-select: none;
+      touch-action: none;
     }
     #gameCanvas {
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       display: block;
     }
     #crosshair {
@@ -401,6 +402,108 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
+    /* === 3.0v 모바일 전용 조이스틱 & 터치 버튼 === */
+    #mobileControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      display: none;
+    }
+    .joy-zone {
+      position: fixed;
+      bottom: 24px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255, 240, 130, 0.08);
+      border: 2px solid rgba(255, 240, 130, 0.35);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #lookJoyZone { left: 22px; }
+    #moveJoyZone { right: 22px; }
+    .joy-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 240, 130, 0.42);
+      border: 2px solid #fffa87;
+      box-shadow: 0 0 12px rgba(255, 250, 135, 0.3);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+    .joy-label {
+      position: absolute;
+      top: -22px;
+      font-size: 0.72rem;
+      color: rgba(255, 250, 180, 0.75);
+      font-weight: bold;
+      pointer-events: none;
+    }
+    #mobileActionBtns {
+      position: fixed;
+      right: 18px;
+      bottom: 158px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .m-btn-row {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .m-btn {
+      min-width: 52px;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 240, 130, 0.55);
+      background: rgba(20, 18, 8, 0.82);
+      color: #fffa87;
+      font-weight: bold;
+      font-size: 0.82rem;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .m-btn:active, .m-btn.active {
+      background: rgba(230, 198, 77, 0.9);
+      color: #181406;
+    }
+    .m-btn-e {
+      min-width: 82px;
+      border-color: #7bed9f;
+      color: #7bed9f;
+    }
+    .m-btn-atk {
+      border-color: #ff4757;
+      color: #ff6b81;
+      display: none;
+    }
+    body.is-mobile #info {
+      display: none !important;
+    }
+    body.is-mobile #minimapWrap {
+      width: 112px;
+      height: 112px;
+      top: 14px;
+      bottom: auto;
+      left: 14px;
+    }
+    body.is-mobile #statusHud {
+      top: 56px;
+      bottom: auto;
+      right: 14px;
+    }
+    body.is-mobile #prompt {
+      bottom: 152px;
+    }
   </style>
   <script type="importmap">
     {
@@ -424,7 +527,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.9v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 3.0v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -510,7 +613,7 @@
   </div>
 
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.9v)</strong><br />
+    <strong>백룸 3D 맵 (3.0v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -554,6 +657,30 @@
       </div>
     </div>
     <div id="staminaWrap"><div id="staminaBar"></div></div>
+  </div>
+
+  <!-- 3.0v 모바일 터치 컨트롤 -->
+  <div id="mobileControls">
+    <div id="lookJoyZone" class="joy-zone">
+      <span class="joy-label">시점</span>
+      <div id="lookJoyKnob" class="joy-knob"></div>
+    </div>
+    <div id="moveJoyZone" class="joy-zone">
+      <span class="joy-label">이동</span>
+      <div id="moveJoyKnob" class="joy-knob"></div>
+    </div>
+    <div id="mobileActionBtns">
+      <div class="m-btn-row">
+        <button id="mBtnItem1" class="m-btn">💊 1</button>
+        <button id="mBtnItem2" class="m-btn">⚡ 2</button>
+        <button id="mBtnItem3" class="m-btn">✝ 3</button>
+      </div>
+      <div class="m-btn-row">
+        <button id="mBtnAtk" class="m-btn m-btn-atk">공격</button>
+        <button id="mBtnRun" class="m-btn">달리기</button>
+        <button id="mBtnE" class="m-btn m-btn-e">E 상호작용</button>
+      </div>
+    </div>
   </div>
 
   <div id="quizOverlay" class="overlay hidden">
@@ -754,88 +881,88 @@
     const openModeBtn = document.getElementById('openModeBtn');
     const waitHostMsg = document.getElementById('waitHostMsg');
     const promptEl = document.getElementById('prompt');
+    const mobileControlsEl = document.getElementById('mobileControls');
+    const lookJoyZone = document.getElementById('lookJoyZone');
+    const lookJoyKnob = document.getElementById('lookJoyKnob');
+    const moveJoyZone = document.getElementById('moveJoyZone');
+    const moveJoyKnob = document.getElementById('moveJoyKnob');
+    const mBtnRun = document.getElementById('mBtnRun');
+    const mBtnAtk = document.getElementById('mBtnAtk');
 
-    const slotHealEl = document.getElementById('slotHeal');
-    const slotStaminaEl = document.getElementById('slotStamina');
-    const slotCrossEl = document.getElementById('slotCross');
-    const countHealEl = document.getElementById('countHeal');
-    const countStaminaEl = document.getElementById('countStamina');
-    const countCrossEl = document.getElementById('countCross');
+    const isMobile = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+    if (isMobile) document.body.classList.add('is-mobile');
 
-    let gameStarted = false;
-    const keys = {};
-    const myPos = new THREE.Vector3(0, 1.55, -4);
-    let yaw = 0;
-    let pitch = 0;
+    let lookJoyVec = { x: 0, y: 0 };
+    let moveJoyVec = { x: 0, y: 0 };
+    let mobileRunToggle = false;
+    let lookTouchId = null;
+    let moveTouchId = null;
 
-    let myName = '플레이어';
-    let myRole = 'survivor';
-    let roomCode = '';
-    let isHost = false;
-    let gameMode = 'survival';
-    let quizDifficulty = 'normal';
-    let partyMembers = [];
-    const remotePlayers = {};
-    let roomStateData = {};
-    let roomStartTimeMs = Date.now();
-    let currentRoundId = 0;
-    const corpses = {};
-    let roleRevealed = false;
-    let hunterRoleAnnounced = false;
-    let ignoreAutoEnterUntil = 0;
-    let hunterFreezeRemain = 0;
-    let hunterQuizActive = false;
-    let hunterQuizSolved = 0;
-    let minimapTimer = 0;
-    let netSyncTimer = 0;
-
-    let healCount = 0;
-    let staminaItemCount = 0;
-    let crossCount = 0;
-
-    function updateInventoryUI() {
-      countHealEl.textContent = healCount;
-      countStaminaEl.textContent = staminaItemCount;
-      countCrossEl.textContent = crossCount;
-      slotHealEl.classList.toggle('active', healCount > 0);
-      slotStaminaEl.classList.toggle('active', staminaItemCount > 0);
-      slotCrossEl.classList.toggle('active', crossCount > 0);
+    function bindJoystick(zone, knob, onChange, getId, setId) {
+      const maxR = 38;
+      const updateKnob = (touch) => {
+        const rect = zone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = touch.clientX - cx;
+        let dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        onChange(dx / maxR, dy / maxR);
+      };
+      zone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (getId() !== null) return;
+        const t = e.changedTouches[0];
+        setId(t.identifier);
+        updateKnob(t);
+      }, { passive: false });
+      zone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === getId()) {
+            updateKnob(t);
+            break;
+          }
+        }
+      }, { passive: false });
+      const endFn = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === getId()) {
+            setId(null);
+            knob.style.transform = 'translate(0px, 0px)';
+            onChange(0, 0);
+            break;
+          }
+        }
+      };
+      zone.addEventListener('touchend', endFn);
+      zone.addEventListener('touchcancel', endFn);
     }
 
-    function updateHostControls() {
-      if (!openModeBtn || !waitHostMsg) return;
-      openModeBtn.disabled = !isHost;
-      openModeBtn.style.display = isHost ? 'block' : 'none';
-      waitHostMsg.style.display = isHost ? 'none' : 'block';
-      const diffSel = document.getElementById('difficultySelect');
-      if (diffSel) diffSel.disabled = !isHost;
+    bindJoystick(lookJoyZone, lookJoyKnob, (x, y) => { lookJoyVec = { x, y }; }, () => lookTouchId, (v) => { lookTouchId = v; });
+    bindJoystick(moveJoyZone, moveJoyKnob, (x, y) => { moveJoyVec = { x, y }; }, () => moveTouchId, (v) => { moveTouchId = v; });
+
+    function triggerKeyCode(code) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code }));
     }
-
-    const H = GRID.length;
-    const W = GRID[0].length;
-    const walls = [];
-    const interactables = [];
-    const ceilingLights = [];
-    let hidingVent = null;
-    const savedVentPos = new THREE.Vector3();
-    let targetEyeY = 1.55;
-    let keypadsSolved = 0;
-    let intermediateSolvedCount = 0;
-    let exitsOpen = false;
-    let activeKeypad = null;
-
-    const floorMat = new THREE.MeshLambertMaterial({ color: 0x6b5f2a });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-
-    const ceilMat = new THREE.MeshLambertMaterial({ color: 0x9b8e4a });
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), ceilMat);
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.y = WALL_H;
-    scene.add(ceiling);
-
-    const lightPanelGeo = new THREE.PlaneGeometry(1.5, 0.55);
+    document.getElementById('mBtnE').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('KeyE'); }, { passive: false });
+    document.getElementById('mBtnItem1').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit1'); }, { passive: false });
+    document.getElementById('mBtnItem2').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit2'); }, { passive: false });
+    document.getElementById('mBtnItem3').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit3'); }, { passive: false });
+    mBtnRun.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      mobileRunToggle = !mobileRunToggle;
+      mBtnRun.classList.toggle('active', mobileRunToggle);
+    }, { passive: false });
+    mBtnAtk.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      canvas.dispatchEvent(new MouseEvent('click'));
+    }, { passive: false });
     const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
 
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
@@ -1974,6 +2101,11 @@
       vignetteEl.style.display = 'none';
       minimapWrapEl.style.display = 'none';
       statusHudEl.style.display = 'none';
+      mobileControlsEl.style.display = 'none';
+      mobileRunToggle = false;
+      mBtnRun.classList.remove('active');
+      lookJoyVec = { x: 0, y: 0 };
+      moveJoyVec = { x: 0, y: 0 };
       promptEl.style.display = 'none';
       promptEl.textContent = '';
       quizOverlay.classList.add('hidden');
@@ -2129,16 +2261,16 @@
       vignetteEl.style.display = 'block';
       minimapWrapEl.style.display = 'block';
       statusHudEl.style.display = 'flex';
+      if (isMobile) {
+        mobileControlsEl.style.display = 'block';
+        mBtnAtk.style.display = ((gameMode === 'hunter' && myRole === 'hunter') || (gameMode === 'spy' && myRole === 'spy')) ? 'inline-block' : 'none';
+      }
 
       ambientLight.intensity = 0.25;
       scene.fog.density = 0.085;
       flashlight.intensity = 2.6;
       previewMonster.visible = false;
-      canvas.requestPointerLock?.();
-
-      if (gameMode === 'hunter') {
-        hunterRoleAnnounced = true;
-        showAlert(myRole === 'hunter'
+      if (!isMobile) canvas.requestPointerLock?.();
           ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
           : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
       } else if (gameMode === 'spy') {
@@ -2742,12 +2874,21 @@
 
       const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0))
         || (gameMode === 'spy' && myRole === 'spy' && spyFreezeRemain > 0);
+      if (isMobile && !hidingVent && (Math.abs(lookJoyVec.x) > 0.04 || Math.abs(lookJoyVec.y) > 0.04)) {
+        yaw -= lookJoyVec.x * 2.2 * dt;
+        pitch -= lookJoyVec.y * 1.6 * dt;
+        pitch = Math.max(-Math.PI / 2.6, Math.min(Math.PI / 2.6, pitch));
+      }
       let fwd = 0, right = 0;
       if (!hidingVent && !hunterLocked) {
         if (keys['KeyW']) fwd += 1;
         if (keys['KeyS']) fwd -= 1;
         if (keys['KeyA']) right -= 1;
         if (keys['KeyD']) right += 1;
+        if (isMobile && (Math.abs(moveJoyVec.x) > 0.08 || Math.abs(moveJoyVec.y) > 0.08)) {
+          fwd -= moveJoyVec.y;
+          right += moveJoyVec.x;
+        }
       }
 
       const isMoving = fwd !== 0 || right !== 0;
@@ -2755,7 +2896,7 @@
       maxStamina = isHunter ? 50 : 70;
       if (stamina > maxStamina) stamina = maxStamina;
 
-      const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
+      const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'] || (isMobile && mobileRunToggle);
       const isRunning = !isHunter && !hidingVent && isMoving && holdingShift && !staminaExhausted && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
