@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.6v</title>
+  <title>백룸 3D 맵 — 2.7v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,7 +419,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.6v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.7v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -501,7 +501,7 @@
     </div>
   </div>
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.6v)</strong><br />
+    <strong>백룸 3D 맵 (2.7v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -2093,6 +2093,7 @@
       ambientLight.intensity = 0.25;
       scene.fog.density = 0.085;
       flashlight.intensity = 2.6;
+      previewMonster.visible = false;
       canvas.requestPointerLock?.();
 
       if (gameMode === 'hunter') {
@@ -2325,14 +2326,37 @@
           } else {
             showAlert('✝ 십자가가 조용합니다... (10m 이내 스파이 없음)');
           }
+        } else if (gameMode === 'hunter') {
+          let inRange = false;
+          for (const pid of Object.keys(remotePlayers)) {
+            const rp = remotePlayers[pid];
+            if (!rp || !rp.isHunterLook) continue;
+            if (Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z) <= 10) inRange = true;
+          }
+          if (inRange) {
+            const freezeSec = 17;
+            monsterFreezeTimer = freezeSec;
+            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
+            sfx.playSuccess();
+            flashOverlayEl.style.opacity = '0.9';
+            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+            showAlert('✝ 십자가 발동! 술래가 17초간 정지했습니다!');
+          } else {
+            showAlert('✝ 십자가가 조용합니다... (10m 이내 술래 없음)');
+          }
         } else {
-          const freezeSec = gameMode === 'hunter' ? 17 : 5;
-          monsterFreezeTimer = freezeSec;
-          if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
-          sfx.playSuccess();
-          flashOverlayEl.style.opacity = '0.9';
-          setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-          showAlert(gameMode === 'hunter' ? '✝ 십자가 발동! 술래가 17초간 정지했습니다!' : '✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+          const distMonster = monsterSpawned ? previewMonster.position.distanceTo(myPos) : Infinity;
+          if (distMonster <= 10) {
+            const freezeSec = 5;
+            monsterFreezeTimer = freezeSec;
+            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
+            sfx.playSuccess();
+            flashOverlayEl.style.opacity = '0.9';
+            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+            showAlert('✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+          } else {
+            showAlert('✝ 십자가가 조용합니다... (10m 이내 괴물 없음)');
+          }
         }
       }
     });
@@ -2395,7 +2419,40 @@
       const fwdX = -Math.sin(yaw);
       const fwdZ = -Math.cos(yaw);
       const dot = (dx * fwdX + dz * fwdZ) / (dist || 1);
-      return dot >= Math.cos((40 * Math.PI) / 180);
+      if (dot < Math.cos((40 * Math.PI) / 180)) return false;
+      return hasLineOfSightOnGrid(myPos.x, myPos.z, wx, wz);
+    }
+
+    function hasLineOfSightOnGrid(x1, z1, x2, z2) {
+      const dist = Math.hypot(x2 - x1, z2 - z1);
+      const steps = Math.ceil(dist / 0.35);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const px = x1 + (x2 - x1) * t;
+        const pz = z1 + (z2 - z1) * t;
+        const c = Math.floor(px / CELL + W / 2);
+        const r = Math.floor(pz / CELL + H / 2);
+        if (r < 0 || r >= H || c < 0 || c >= W || GRID[r][c] === 1) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function castMinimapRay(angle, maxDist) {
+      const dirX = -Math.sin(angle);
+      const dirZ = -Math.cos(angle);
+      const step = 0.35;
+      for (let d = 0; d < maxDist; d += step) {
+        const px = myPos.x + dirX * d;
+        const pz = myPos.z + dirZ * d;
+        const c = Math.floor(px / CELL + W / 2);
+        const r = Math.floor(pz / CELL + H / 2);
+        if (r < 0 || r >= H || c < 0 || c >= W || GRID[r][c] === 1) {
+          return d;
+        }
+      }
+      return maxDist;
     }
 
     function drawMinimap() {
@@ -2432,12 +2489,19 @@
 
       minimapCtx.save();
       minimapCtx.translate(cx, cy);
-      minimapCtx.rotate(-yaw);
-      const coneLen = (16 / CELL) * pxPerCell;
-      minimapCtx.fillStyle = 'rgba(255, 250, 140, 0.14)';
+      minimapCtx.fillStyle = 'rgba(255, 250, 140, 0.16)';
       minimapCtx.beginPath();
       minimapCtx.moveTo(0, 0);
-      minimapCtx.arc(0, 0, coneLen, -Math.PI / 2 - (40 * Math.PI) / 180, -Math.PI / 2 + (40 * Math.PI) / 180);
+      const halfFov = (40 * Math.PI) / 180;
+      const rayCount = 36;
+      for (let i = 0; i <= rayCount; i++) {
+        const a = yaw - halfFov + (halfFov * 2 * i) / rayCount;
+        const hitDist = castMinimapRay(a, 16);
+        const rPx = (hitDist / CELL) * pxPerCell;
+        const rx = -Math.sin(a) * rPx;
+        const ry = -Math.cos(a) * rPx;
+        minimapCtx.lineTo(rx, ry);
+      }
       minimapCtx.closePath();
       minimapCtx.fill();
       minimapCtx.restore();
@@ -2650,12 +2714,32 @@
       if (stamina > maxStamina) stamina = maxStamina;
 
       const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
-      const isRunning = !isHunter && isMoving && holdingShift && !staminaExhausted && stamina > 0;
+      const isRunning = !isHunter && !hidingVent && isMoving && holdingShift && !staminaExhausted && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
         if (stamina <= 0) {
           staminaExhausted = true;
           staminaBarEl.classList.add('exhausted');
+        }
+      } else if (staminaExhausted) {
+        stamina = Math.min(maxStamina, stamina + 12 * 0.7 * dt);
+        if (stamina >= maxStamina) {
+          staminaExhausted = false;
+          staminaBarEl.classList.remove('exhausted');
+        }
+      } else if (!holdingShift) {
+        stamina = Math.min(maxStamina, stamina + 12 * dt);
+      }
+      staminaBarEl.style.width = `${(stamina / maxStamina) * 100}%`;
+
+      if (isMoving) {
+        const baseSpeed = isRunning ? 6.0 : 3.6;
+        const speed = isHunter
+          ? (hunterAttackCooldown > 0 ? 3.2 : (hunterChasing ? 5.6 : 3.8))
+          : baseSpeed;
+        if (isRunning && gameMode === 'survival' && monsterSpawned && previewMonster.position.distanceTo(myPos) < 16) {
+          monsterNoiseTarget = myPos.clone();
+          monsterNoiseTimer = 5.0;
         }
       } else if (staminaExhausted) {
         stamina = Math.min(maxStamina, stamina + 12 * 0.7 * dt);
