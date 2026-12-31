@@ -963,6 +963,7 @@
       e.preventDefault();
       canvas.dispatchEvent(new MouseEvent('click'));
     }, { passive: false });
+    const lightPanelGeo = new THREE.PlaneGeometry(1.6, 1.6);
     const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
 
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
