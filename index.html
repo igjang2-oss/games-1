@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.3v</title>
+  <title>백룸 3D 맵 — 2.4v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,7 +419,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.3v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.4v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -501,7 +501,7 @@
     </div>
   </div>
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.3v)</strong><br />
+    <strong>백룸 3D 맵 (2.4v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -770,6 +770,7 @@
     let roomStartTimeMs = Date.now();
     let roleRevealed = false;
     let hunterRoleAnnounced = false;
+    let ignoreAutoEnterUntil = 0;
     let hunterFreezeRemain = 0;
     let hunterQuizActive = false;
     let hunterQuizSolved = 0;
@@ -1119,6 +1120,9 @@
       scene.add(group);
       group.updateMatrixWorld(true);
 
+      walls.push(new THREE.Box3().setFromObject(sideL));
+      walls.push(new THREE.Box3().setFromObject(sideR));
+
       const exitBox = new THREE.Box3().setFromObject(doorMesh);
 
       interactables.push({
@@ -1432,7 +1436,7 @@
         if (roomStateData.startTime) {
           roomStartTimeMs = roomStateData.startTime;
         }
-        if (roomStateData.started && !gameStarted) {
+        if (roomStateData.started && !gameStarted && Date.now() > ignoreAutoEnterUntil) {
           enterGameScene(roomStateData.startTime || Date.now());
         }
 
@@ -1837,6 +1841,8 @@
 
     function returnToPartyRoom() {
       document.exitPointerLock?.();
+      ignoreAutoEnterUntil = Date.now() + 1800;
+      roomStartTimeMs = Date.now();
       gameStarted = false;
       gameOver = false;
       catchCutsceneActive = false;
@@ -2637,15 +2643,25 @@
             toGoal.normalize();
             const step = toGoal.clone().multiplyScalar(speed * dt);
             const nextX = previewMonster.position.clone().add(new THREE.Vector3(step.x, 0, 0));
+            const nextZ = previewMonster.position.clone().add(new THREE.Vector3(0, 0, step.z));
             if (monsterFreezeTimer > 0) {
               monsterFreezeTimer = Math.max(0, monsterFreezeTimer - dt);
             } else if (monsterStunTimer <= 0) {
               const movedX = !monsterCollides(nextX);
-              if (movedX) previewMonster.position.x = nextX.x;
-
-              const nextZ = previewMonster.position.clone().add(new THREE.Vector3(0, 0, step.z));
               const movedZ = !monsterCollides(nextZ);
-              if (movedZ) previewMonster.position.z = nextZ.z;
+
+              if (movedX && movedZ) {
+                previewMonster.position.x = nextX.x;
+                previewMonster.position.z = nextZ.z;
+              } else if (movedX && !movedZ) {
+                const slideX = Math.sign(toGoal.x || 1) * speed * dt;
+                const sPos = previewMonster.position.clone().add(new THREE.Vector3(slideX, 0, 0));
+                if (!monsterCollides(sPos)) previewMonster.position.x = sPos.x;
+              } else if (!movedX && movedZ) {
+                const slideZ = Math.sign(toGoal.z || 1) * speed * dt;
+                const sPos = previewMonster.position.clone().add(new THREE.Vector3(0, 0, slideZ));
+                if (!monsterCollides(sPos)) previewMonster.position.z = sPos.z;
+              }
 
               if (monsterState === 'patrol') {
                 if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
