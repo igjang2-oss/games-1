@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.5v</title>
+  <title>백룸 3D 맵 — 2.6v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,7 +419,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.5v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.6v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -501,7 +501,7 @@
     </div>
   </div>
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.5v)</strong><br />
+    <strong>백룸 3D 맵 (2.6v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -769,7 +769,7 @@
     let roomStateData = {};
     let roomStartTimeMs = Date.now();
     let currentRoundId = 0;
-    const corpses = {}; // 쓰러진 플레이어 시체 & 이름표 & 아이템
+    const corpses = {};
     let roleRevealed = false;
     let hunterRoleAnnounced = false;
     let ignoreAutoEnterUntil = 0;
@@ -1940,7 +1940,6 @@
       noteOverlay.classList.add('hidden');
       resultOverlay.classList.add('hidden');
 
-      // 플레이어·게임 상태 초기화
       myPos.set(0, 1.55, -4);
       targetEyeY = 1.55;
       yaw = 0;
@@ -1968,7 +1967,6 @@
       previewMonster.visible = true;
       previewMonster.position.set(0, 0, -12);
 
-      // 맵 상호작용(키패드·옷장·서랍·환풍구·탈출구) 초기화
       interactables.forEach((it) => {
         it.isOpen = false;
         it.progress = 0;
@@ -2389,11 +2387,22 @@
       return best;
     }
 
+    function isInMinimapFov(wx, wz) {
+      const dx = wx - myPos.x;
+      const dz = wz - myPos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 16) return false;
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+      const dot = (dx * fwdX + dz * fwdZ) / (dist || 1);
+      return dot >= Math.cos((40 * Math.PI) / 180);
+    }
+
     function drawMinimap() {
       const size = minimapCanvas.width;
       const cx = size / 2;
       const cy = size / 2;
-      const pxPerCell = 15;
+      const pxPerCell = 18;
       const viewRadiusCells = Math.ceil(cx / pxPerCell) + 1;
       const playerCol = myPos.x / CELL + W / 2;
       const playerRow = myPos.z / CELL + H / 2;
@@ -2424,6 +2433,51 @@
       minimapCtx.save();
       minimapCtx.translate(cx, cy);
       minimapCtx.rotate(-yaw);
+      const coneLen = (16 / CELL) * pxPerCell;
+      minimapCtx.fillStyle = 'rgba(255, 250, 140, 0.14)';
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(0, 0);
+      minimapCtx.arc(0, 0, coneLen, -Math.PI / 2 - (40 * Math.PI) / 180, -Math.PI / 2 + (40 * Math.PI) / 180);
+      minimapCtx.closePath();
+      minimapCtx.fill();
+      minimapCtx.restore();
+
+      for (const it of interactables) {
+        if (it.type !== 'locker' && it.type !== 'drawer' && it.type !== 'vent') continue;
+        const wx = it.group.position.x;
+        const wz = it.group.position.z;
+        if (!isInMinimapFov(wx, wz)) continue;
+        const ix = cx + ((wx / CELL + W / 2) - playerCol) * pxPerCell;
+        const iy = cy + ((wz / CELL + H / 2) - playerRow) * pxPerCell;
+        minimapCtx.fillStyle = it.type === 'locker' ? '#a07855' : (it.type === 'drawer' ? '#f39c12' : '#95a5a6');
+        minimapCtx.fillRect(ix - 2.5, iy - 2.5, 5, 5);
+      }
+
+      Object.values(remotePlayers).forEach((rp) => {
+        if (!rp || !rp.mesh.visible) return;
+        if (!isInMinimapFov(rp.targetX, rp.targetZ)) return;
+        const rx = cx + ((rp.targetX / CELL + W / 2) - playerCol) * pxPerCell;
+        const ry = cy + ((rp.targetZ / CELL + H / 2) - playerRow) * pxPerCell;
+        minimapCtx.fillStyle = rp.isHunterLook ? '#ff3838' : '#70a1ff';
+        minimapCtx.beginPath();
+        minimapCtx.arc(rx, ry, 4, 0, Math.PI * 2);
+        minimapCtx.fill();
+      });
+
+      if (monsterSpawned && gameMode === 'survival' && isInMinimapFov(previewMonster.position.x, previewMonster.position.z)) {
+        const mCol = previewMonster.position.x / CELL + W / 2;
+        const mRow = previewMonster.position.z / CELL + H / 2;
+        const mx = cx + (mCol - playerCol) * pxPerCell;
+        const my = cy + (mRow - playerRow) * pxPerCell;
+        minimapCtx.fillStyle = '#ff3838';
+        minimapCtx.beginPath();
+        minimapCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        minimapCtx.fill();
+      }
+
+      minimapCtx.save();
+      minimapCtx.translate(cx, cy);
+      minimapCtx.rotate(-yaw);
       minimapCtx.fillStyle = '#fffa87';
       minimapCtx.beginPath();
       minimapCtx.moveTo(0, -8);
@@ -2432,20 +2486,6 @@
       minimapCtx.closePath();
       minimapCtx.fill();
       minimapCtx.restore();
-
-      if (monsterSpawned && gameMode === 'survival') {
-        const mCol = previewMonster.position.x / CELL + W / 2;
-        const mRow = previewMonster.position.z / CELL + H / 2;
-        if (Math.abs(mRow - playerRow) <= viewRadiusCells + 0.5 &&
-            Math.abs(mCol - playerCol) <= viewRadiusCells + 0.5) {
-          const mx = cx + (mCol - playerCol) * pxPerCell;
-          const my = cy + (mRow - playerRow) * pxPerCell;
-          minimapCtx.fillStyle = '#ff3838';
-          minimapCtx.beginPath();
-          minimapCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
-          minimapCtx.fill();
-        }
-      }
     }
 
     const promptEl = document.getElementById('prompt');
@@ -2820,7 +2860,6 @@
                 if (!monsterCollides(sPos)) previewMonster.position.z = sPos.z;
               }
 
-              // 배회/추격 모두 벽에 막혀 제자리걸음하면 즉시 방향 재설정
               if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
                 monsterStuckTimer += dt;
                 if (monsterStuckTimer > 0.5 || (!movedX && !movedZ)) {
