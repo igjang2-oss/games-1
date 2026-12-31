@@ -2041,6 +2041,82 @@
       if (roomCode) updateRoomState(roomCode, { difficulty: quizDifficulty });
     });
 
+    function enterGameScene(startTime = Date.now()) {
+      sfx.init();
+      roomStartTimeMs = startTime;
+      gameStarted = true;
+      gameOver = false;
+      roleRevealed = false;
+      hunterRoleAnnounced = false;
+      hunterChasing = false;
+      hunterLostTimer = 0;
+      hunterFreezeRemain = 0;
+      spyFreezeRemain = 0;
+      spyAttackCooldown = 0;
+      monsterSpawned = false;
+      monsterState = 'patrol';
+      monsterTarget = null;
+      monsterNoiseTarget = null;
+      monsterNoiseTimer = 0;
+      monsterFreezeTimer = 0;
+      monsterStunTimer = 0;
+      monsterStuckTimer = 0;
+      lastMonsterPos.copy(previewMonster.position);
+      playerHp = 2;
+      stamina = maxStamina;
+      staminaExhausted = false;
+      staminaBarEl.classList.remove('exhausted');
+      keypadsSolved = 0;
+      intermediateSolvedCount = 0;
+      exitsOpen = false;
+      hudKeypadEl.textContent = '0 / 4';
+      updateLowHpOverlay();
+      updateInventoryUI();
+
+      myPos.set(0, 1.55, -4);
+      targetEyeY = 1.55;
+      yaw = 0;
+      pitch = 0;
+      hidingVent = null;
+      ventOverlay.style.display = 'none';
+      blackoutOverlayEl.style.opacity = '0';
+      stabFlashEl.style.opacity = '0';
+
+      partyOverlay.classList.add('hidden');
+      modeOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+      infoEl.style.display = 'block';
+      hudEl.style.display = 'flex';
+      crosshairEl.style.display = 'block';
+      vignetteEl.style.display = 'block';
+      minimapWrapEl.style.display = 'block';
+      statusHudEl.style.display = 'flex';
+
+      ambientLight.intensity = 0.25;
+      scene.fog.density = 0.085;
+      flashlight.intensity = 2.6;
+      canvas.requestPointerLock?.();
+
+      if (gameMode === 'hunter') {
+        hunterRoleAnnounced = true;
+        showAlert(myRole === 'hunter'
+          ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
+          : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
+      } else if (gameMode === 'spy') {
+        showAlert('스파이 모드 시작! 10초 뒤 역할이 공개됩니다.');
+      } else {
+        showAlert('생존 모드 시작! 10초 뒤 AI 괴물이 나타납니다.');
+      }
+    }
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        gameMode = btn.dataset.mode;
+      });
+    });
+
     document.getElementById('startGameBtn').onclick = () => {
       if (!isHost) return;
       const startTime = Date.now();
