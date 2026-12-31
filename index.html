@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.8v</title>
+  <title>백룸 3D 맵 — 2.9v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -424,7 +424,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.8v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.9v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -445,20 +445,23 @@
       <h1>플레이 방법</h1>
       <p class="sub" style="margin-bottom:8px;">처음 하시는 분들을 위한 핵심 가이드</p>
       <div class="note-scroll" style="max-height:340px;font-size:0.84rem;line-height:1.65;">
-        <strong style="color:#fffa87;">1. 게임 목표</strong><br />
+        <strong style="color:#fffa87;">1. 게임 목표 & 난이도</strong><br />
         제한 시간 <strong>3분</strong> 안에 맵 곳곳의 <strong>영어 키패드 4개</strong>를 풀어 탈출구 2개의 철창을 열고 빛 속으로 탈출하세요!<br />
-        <small style="color:#c9be82;">※ 4문제 중 1~2문제는 중급 문법(시제·수동태·관계대명사 등)이 출제됩니다.</small><br /><br />
+        <small style="color:#c9be82;">※ 파티룸에서 방장이 난이도(쉬움/보통/어려움)를 설정할 수 있습니다.</small><br /><br />
         <strong style="color:#fffa87;">2. 기본 조작</strong><br />
         • <strong>마우스 클릭 & 이동</strong>: 1인칭 시점 회전 (ESC 해제)<br />
-        • <strong>WASD</strong>: 이동 | <strong>Shift</strong>: 달리기 (스태미나 소모)<br />
-        • <strong>E</strong>: 키패드 풀기, 옷장/서랍 열기, 환풍구 숨기, 탈출<br /><br />
-        <strong style="color:#fffa87;">3. 아이템 단축키 (서랍에서 획득)</strong><br />
+        • <strong>WASD</strong>: 이동 | <strong>Shift</strong>: 달리기 (스태미나 소모, 환풍구 안 불가)<br />
+        • <strong>E</strong>: 키패드 풀기, 옷장/서랍 열기, 환풍구 숨기, <strong>시체 아이템 수거</strong>, 탈출<br /><br />
+        <strong style="color:#fffa87;">3. 아이템 단축키 (서랍·시체에서 획득)</strong><br />
         • <strong>[1] 치료제</strong> (맵에 5개): 체력 1 → 2 회복<br />
         • <strong>[2] 회복제</strong>: 스태미나 100% 즉시 회복<br />
-        • <strong>[3] 십자가</strong> (맵에 1개): 10m 이내 괴물/술래 봉인 (스파이 모드에선 탐지·정지)<br /><br />
-        <strong style="color:#fffa87;">4. 3가지 게임 모드</strong><br />
+        • <strong>[3] 십자가</strong> (맵에 1개): <strong>모든 모드 10m 이내</strong> 발동 (생존 5초 정지 / 사냥 17초 정지 / 스파이 탐지·5초 봉인)<br /><br />
+        <strong style="color:#fffa87;">4. 미니맵 & 은신 규칙</strong><br />
+        • <strong>시야 제한 미니맵</strong>: 벽에 가려지지 않고 내 시야(FOV) 안에 들어온 가구·키패드·플레이어·괴물만 표시됩니다.<br />
+        • <strong>은신</strong>: 추격 중 7m 이내에서 괴물 시야에 닿은 채 옷장/환풍구에 숨으면 강제로 열립니다. 숨은 상태에서 소리를 내면 괴물이 주변을 배회합니다.<br /><br />
+        <strong style="color:#fffa87;">5. 3가지 게임 모드</strong><br />
         • <strong>생존 모드</strong>: AI 괴물을 피해 탈출 (2대 맞으면 사망, 1대 맞으면 2.5초간 괴물 경직)<br />
-        • <strong>사냥 모드</strong>: 플레이어 1명이 괴물이 되어 클릭 공격으로 추격 (평소엔 뛸 수 없으나 발견 시 가속)<br />
+        • <strong>사냥 모드</strong>: 플레이어 1명이 괴물이 되어 클릭 공격으로 추격 (발견 시 가속)<br />
         • <strong>스파이 모드</strong>: 10초 뒤 역할 공개! 스파이는 근거리 클릭 기습 & 키패드 사보타주 가능
       </div>
       <button id="closeGuideBtn" class="btn btn-primary">닫기</button>
@@ -507,7 +510,7 @@
   </div>
 
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.8v)</strong><br />
+    <strong>백룸 3D 맵 (2.9v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -2965,8 +2968,11 @@
 
               if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
                 monsterStuckTimer += dt;
-                if (monsterStuckTimer > 0.5 || (!movedX && !movedZ)) {
+                if (monsterStuckTimer > 0.45 || (!movedX && !movedZ)) {
                   monsterStuckTimer = 0;
+                  // 벽 너머 소음 타겟 때문에 같은 벽에 계속 박히는 현상 방지
+                  monsterNoiseTarget = null;
+                  monsterNoiseTimer = 0;
                   if (monsterState === 'chase') {
                     monsterState = 'patrol';
                   }
