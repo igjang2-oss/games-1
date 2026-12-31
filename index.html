@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.4v</title>
+  <title>백룸 3D 맵 — 2.5v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,18 +419,10 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.4v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.5v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
-      </div>
-      <div class="field">
-        <label>문제 난이도</label>
-        <select id="difficultySelect" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,240,130,0.25);background:rgba(30,26,12,0.9);color:#fff6c2;font-size:0.95rem;outline:none;">
-          <option value="easy">쉬움 (단어·기초 위주)</option>
-          <option value="normal" selected>보통 (중급 문법 1~2개 포함)</option>
-          <option value="hard">어려움 (중급·스펠링·반의어 강화)</option>
-        </select>
       </div>
       <button id="createRoomBtn" class="btn btn-primary">방 만들기</button>
       <div class="field" style="margin-top: 14px;">
@@ -474,6 +466,14 @@
       <h1>파티룸</h1>
       <p class="sub">친구에게 아래 방 코드를 공유하세요 (1~5명)</p>
       <div id="roomCodeText" class="code-box">------</div>
+      <div class="field" style="margin:6px 0 10px;">
+        <label>문제 난이도 (방장 설정)</label>
+        <select id="difficultySelect" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,240,130,0.25);background:rgba(30,26,12,0.9);color:#fff6c2;font-size:0.9rem;outline:none;">
+          <option value="easy">쉬움 (단어·기초 위주)</option>
+          <option value="normal" selected>보통 (중급 문법 1~2개 포함)</option>
+          <option value="hard">어려움 (중급·스펠링·반의어 강화)</option>
+        </select>
+      </div>
       <ul id="partyList" class="party-list"></ul>
       <div class="row-2">
         <button id="addBotBtn" class="btn btn-secondary">테스트 인원 +</button>
@@ -501,7 +501,7 @@
     </div>
   </div>
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.4v)</strong><br />
+    <strong>백룸 3D 맵 (2.5v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -768,6 +768,8 @@
     const remotePlayers = {};
     let roomStateData = {};
     let roomStartTimeMs = Date.now();
+    let currentRoundId = 0;
+    const corpses = {}; // 쓰러진 플레이어 시체 & 이름표 & 아이템
     let roleRevealed = false;
     let hunterRoleAnnounced = false;
     let ignoreAutoEnterUntil = 0;
@@ -795,6 +797,8 @@
       openModeBtn.disabled = !isHost;
       openModeBtn.style.display = isHost ? 'block' : 'none';
       waitHostMsg.style.display = isHost ? 'none' : 'block';
+      const diffSel = document.getElementById('difficultySelect');
+      if (diffSel) diffSel.disabled = !isHost;
     }
 
     const H = GRID.length;
@@ -1399,6 +1403,44 @@
       return g;
     }
 
+    function createCorpseMesh(name, x, z) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshLambertMaterial({ color: 0x4a6fa5 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 0.85), mat);
+      body.position.y = 0.14;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.38), mat);
+      head.position.set(0, 0.17, -0.58);
+      g.add(body, head);
+
+      const nCanvas = document.createElement('canvas');
+      nCanvas.width = 256;
+      nCanvas.height = 64;
+      const nCtx = nCanvas.getContext('2d');
+      nCtx.fillStyle = 'rgba(0,0,0,0.65)';
+      nCtx.fillRect(10, 10, 236, 44);
+      nCtx.fillStyle = '#ff6b81';
+      nCtx.font = 'bold 24px sans-serif';
+      nCtx.textAlign = 'center';
+      nCtx.textBaseline = 'middle';
+      nCtx.fillText(`${name} (쓰러짐)`, 128, 32);
+      const tex = new THREE.CanvasTexture(nCanvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sprite.scale.set(1.6, 0.4, 1);
+      sprite.position.set(0, 0.9, 0);
+      g.add(sprite);
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+      return g;
+    }
+
+    function clearAllCorpses() {
+      Object.keys(corpses).forEach((pid) => {
+        if (corpses[pid]?.mesh) scene.remove(corpses[pid].mesh);
+        delete corpses[pid];
+      });
+    }
+
     function renderPartyList() {
       const list = document.getElementById('partyList');
       if (!list) return;
@@ -1433,10 +1475,16 @@
         if (roomStateData.mode) {
           gameMode = roomStateData.mode;
         }
+        if (roomStateData.difficulty) {
+          quizDifficulty = roomStateData.difficulty;
+          const diffSel = document.getElementById('difficultySelect');
+          if (diffSel && diffSel.value !== quizDifficulty) diffSel.value = quizDifficulty;
+        }
         if (roomStateData.startTime) {
           roomStartTimeMs = roomStateData.startTime;
         }
-        if (roomStateData.started && !gameStarted && Date.now() > ignoreAutoEnterUntil) {
+        if (roomStateData.started && !gameStarted && Date.now() > ignoreAutoEnterUntil && roomStateData.roundId && roomStateData.roundId !== currentRoundId) {
+          currentRoundId = roomStateData.roundId;
           enterGameScene(roomStateData.startTime || Date.now());
         }
 
@@ -1513,6 +1561,27 @@
           rp.targetZ = p.z || -4;
           rp.targetYaw = p.yaw || 0;
           rp.mesh.visible = (p.alive !== false && !p.escaped);
+
+          if (p.alive === false && !p.escaped && gameStarted) {
+            if (!corpses[pid]) {
+              const cMesh = createCorpseMesh(p.name || '플레이어', p.x || 0, p.z || -4);
+              corpses[pid] = {
+                mesh: cMesh,
+                x: p.x || 0,
+                z: p.z || -4,
+                name: p.name || '플레이어',
+                looted: !!p.lootedByOthers,
+                heal: p.heal || 0,
+                stamina: p.staminaItem || 0,
+                cross: p.cross || 0
+              };
+            } else {
+              corpses[pid].looted = !!p.lootedByOthers;
+              corpses[pid].heal = p.heal || 0;
+              corpses[pid].stamina = p.staminaItem || 0;
+              corpses[pid].cross = p.cross || 0;
+            }
+          }
 
           if (gameMode === 'hunter' && myRole === 'survivor' && gameStarted && !gameOver) {
             if (roomStateData.lastHitTarget === myId && roomStateData.lastHitTime && Date.now() - roomStateData.lastHitTime < 600) {
@@ -1616,7 +1685,16 @@
       sfx.playCaught();
       document.exitPointerLock?.();
       promptEl.style.display = 'none';
-      if (roomCode) updatePlayer(roomCode, getMyId(), { alive: false });
+      if (roomCode) {
+        updatePlayer(roomCode, getMyId(), {
+          alive: false,
+          x: myPos.x,
+          z: myPos.z,
+          heal: healCount,
+          staminaItem: staminaItemCount,
+          cross: crossCount
+        });
+      }
 
       catchStartPos.copy(myPos);
       if (isSpy && attacker) {
@@ -1898,10 +1976,14 @@
           it.glowPanel.visible = false;
         }
       });
+      clearAllCorpses();
       assignDrawerLoot();
 
       if (roomCode) {
-        updatePlayer(roomCode, getMyId(), { x: 0, z: -4, yaw: 0, alive: true, escaped: false });
+        updatePlayer(roomCode, getMyId(), {
+          x: 0, z: -4, yaw: 0, alive: true, escaped: false,
+          heal: 0, staminaItem: 0, cross: 0, lootedByOthers: false
+        });
         if (isHost) {
           updateRoomState(roomCode, { started: false, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
         }
@@ -1927,7 +2009,6 @@
 
     document.getElementById('createRoomBtn').onclick = async () => {
       myName = document.getElementById('nickInput').value.trim() || '플레이어';
-      quizDifficulty = document.getElementById('difficultySelect')?.value || 'normal';
       roomCode = makeRoomCode();
       isHost = true;
       updateHostControls();
@@ -1941,7 +2022,6 @@
 
     document.getElementById('joinRoomBtn').onclick = async () => {
       myName = document.getElementById('nickInput').value.trim() || '플레이어';
-      quizDifficulty = document.getElementById('difficultySelect')?.value || 'normal';
       const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
       if (code.length !== 6) return;
       roomCode = code;
@@ -1955,60 +2035,17 @@
       partyOverlay.classList.remove('hidden');
     };
 
-    function enterGameScene(syncStartTime) {
-      sfx.init();
-      partyOverlay.classList.add('hidden');
-      modeOverlay.classList.add('hidden');
-      infoEl.style.display = 'block';
-      hudEl.style.display = 'flex';
-      crosshairEl.style.display = 'block';
-      vignetteEl.style.display = 'block';
-      minimapWrapEl.style.display = 'block';
-      statusHudEl.style.display = 'flex';
-      ambientLight.intensity = 0.24;
-      scene.fog.density = 0.088;
-      flashlight.intensity = 2.6;
-      previewMonster.visible = false;
-      roomStartTimeMs = syncStartTime || Date.now();
-      gameStarted = true;
-      roleRevealed = false;
-      hunterRoleAnnounced = false;
-      hunterFreezeRemain = 0;
-      hunterQuizActive = false;
-      hunterQuizSolved = 0;
-      monsterStunTimer = 0;
-      spyAttackCooldown = 0;
-      spyFreezeRemain = 0;
-      hunterVisionEl.style.display = 'none';
-      playerHp = 2;
-      healCount = 0;
-      staminaItemCount = 0;
-      crossCount = 0;
-      updateInventoryUI();
-      updateLowHpOverlay();
-      if (gameMode === 'spy') {
-        showAlert('스파이 모드 시작! 10초 뒤 역할이 공개됩니다.');
-      } else if (gameMode === 'hunter' && !hunterRoleAnnounced) {
-        hunterRoleAnnounced = true;
-        showAlert(myRole === 'hunter'
-          ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
-          : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
-      }
-      canvas.requestPointerLock?.();
-    }
-
-    document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
-      btn.onclick = () => {
-        if (!isHost) return;
-        document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        gameMode = btn.dataset.mode;
-      };
+    document.getElementById('difficultySelect')?.addEventListener('change', (e) => {
+      if (!isHost) return;
+      quizDifficulty = e.target.value;
+      if (roomCode) updateRoomState(roomCode, { difficulty: quizDifficulty });
     });
 
     document.getElementById('startGameBtn').onclick = () => {
       if (!isHost) return;
       const startTime = Date.now();
+      const newRoundId = startTime;
+      currentRoundId = newRoundId;
       roomStartTimeMs = startTime;
       if (roomCode) {
         if ((gameMode === 'hunter' || gameMode === 'spy') && Object.keys(remotePlayers).length > 0) {
@@ -2020,8 +2057,10 @@
         }
         updateRoomState(roomCode, {
           started: true,
+          roundId: newRoundId,
           startTime,
           mode: gameMode,
+          difficulty: quizDifficulty,
           keypadsDone: 0,
           doorsOpen: false,
           freezeUntil: 0
@@ -2073,6 +2112,28 @@
           myPos.copy(savedVentPos);
           targetEyeY = 1.55;
           hidingVent = null;
+          return;
+        }
+        const nearCorpse = findNearestCorpse();
+        if (nearCorpse && !(gameMode === 'hunter' && myRole === 'hunter')) {
+          const c = nearCorpse.data;
+          if (!c.looted) {
+            c.looted = true;
+            const total = (c.heal || 0) + (c.stamina || 0) + (c.cross || 0);
+            if (total > 0) {
+              healCount += (c.heal || 0);
+              staminaItemCount += (c.stamina || 0);
+              crossCount += (c.cross || 0);
+              updateInventoryUI();
+              sfx.playSuccess();
+              showAlert(`${c.name}의 아이템을 수거했습니다! (치료제+${c.heal || 0}, 회복제+${c.stamina || 0}, 십자가+${c.cross || 0})`);
+            } else {
+              showAlert(`${c.name}은(는) 들고 있던 아이템이 없습니다.`);
+            }
+            if (roomCode) updatePlayer(roomCode, nearCorpse.id, { lootedByOthers: true });
+          } else {
+            showAlert('이미 수거된 시체입니다.');
+          }
           return;
         }
         const target = findNearestInteractable();
@@ -2237,30 +2298,20 @@
       return best;
     }
 
-    function drawMinimap() {
-      const w = minimapCanvas.width;
-      const h = minimapCanvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
-      const viewRadiusCells = 2.6;
-      const pxPerCell = w / (viewRadiusCells * 2);
-
-      minimapCtx.fillStyle = '#0c0a04';
-      minimapCtx.fillRect(0, 0, w, h);
-
-      const playerCol = myPos.x / CELL + W / 2;
-      const playerRow = myPos.z / CELL + H / 2;
-
-      for (let r = 0; r < H; r++) {
-        for (let c = 0; c < W; c++) {
-          if (Math.abs(r + 0.5 - playerRow) > viewRadiusCells + 1 ||
-              Math.abs(c + 0.5 - playerCol) > viewRadiusCells + 1) continue;
-          if (GRID[r][c] === 1) {
-            const x = cx + (c - playerCol) * pxPerCell;
-            const y = cy + (r - playerRow) * pxPerCell;
-            minimapCtx.fillStyle = '#8b7d39';
-            minimapCtx.fillRect(x, y, pxPerCell + 0.5, pxPerCell + 0.5);
-          }
+    function findNearestCorpse() {
+      let best = null;
+      let bestDist = 2.5;
+      for (const pid of Object.keys(corpses)) {
+        const c = corpses[pid];
+        if (!c || c.looted) continue;
+        const d = Math.hypot(c.x - myPos.x, c.z - myPos.z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { id: pid, data: c };
+        }
+      }
+      return best;
+    }
         }
       }
 
@@ -2663,18 +2714,20 @@
                 if (!monsterCollides(sPos)) previewMonster.position.z = sPos.z;
               }
 
-              if (monsterState === 'patrol') {
-                if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
-                  monsterStuckTimer += dt;
-                  if (monsterStuckTimer > 0.7 || (!movedX && !movedZ)) {
-                    monsterStuckTimer = 0;
-                    monsterTarget = pickNextNeighborCell(previewMonster.position);
-                  }
-                } else {
+              // 배회/추격 모두 벽에 막혀 제자리걸음하면 즉시 방향 재설정
+              if (previewMonster.position.distanceTo(lastMonsterPos) < 0.03 * dt * 60) {
+                monsterStuckTimer += dt;
+                if (monsterStuckTimer > 0.5 || (!movedX && !movedZ)) {
                   monsterStuckTimer = 0;
+                  if (monsterState === 'chase') {
+                    monsterState = 'patrol';
+                  }
+                  monsterTarget = pickNextNeighborCell(previewMonster.position);
                 }
-                lastMonsterPos.copy(previewMonster.position);
+              } else {
+                monsterStuckTimer = 0;
               }
+              lastMonsterPos.copy(previewMonster.position);
             }
 
             previewMonster.rotation.y = Math.atan2(toGoal.x, toGoal.z);
@@ -2766,9 +2819,13 @@
       }
 
       const near = findNearestInteractable();
+      const nearCorpse = findNearestCorpse();
       if (hidingVent) {
         promptEl.style.display = 'block';
         promptEl.textContent = '[E] 환풍구에서 나오기';
+      } else if (nearCorpse && !(gameMode === 'hunter' && myRole === 'hunter')) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = `[E] ${nearCorpse.data.name}의 아이템 수거하기`;
       } else if (near) {
         promptEl.style.display = 'block';
         if (near.type === 'keypad') {
