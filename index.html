@@ -2312,6 +2312,36 @@
       }
       return best;
     }
+
+    function drawMinimap() {
+      const size = minimapCanvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const pxPerCell = 15;
+      const viewRadiusCells = Math.ceil(cx / pxPerCell) + 1;
+      const playerCol = myPos.x / CELL + W / 2;
+      const playerRow = myPos.z / CELL + H / 2;
+
+      minimapCtx.clearRect(0, 0, size, size);
+      minimapCtx.fillStyle = 'rgba(12, 10, 4, 0.92)';
+      minimapCtx.fillRect(0, 0, size, size);
+
+      for (let r = Math.floor(playerRow - viewRadiusCells); r <= Math.ceil(playerRow + viewRadiusCells); r++) {
+        for (let c = Math.floor(playerCol - viewRadiusCells); c <= Math.ceil(playerCol + viewRadiusCells); c++) {
+          if (r < 0 || r >= H || c < 0 || c >= W) continue;
+          const x = cx + (c - playerCol) * pxPerCell;
+          const y = cy + (r - playerRow) * pxPerCell;
+          const val = GRID[r][c];
+          if (val === 1) {
+            minimapCtx.fillStyle = '#6f622c';
+            minimapCtx.fillRect(x, y, pxPerCell + 0.5, pxPerCell + 0.5);
+          } else if (val === 9) {
+            minimapCtx.fillStyle = exitsOpen ? '#ffffff' : '#fffa87';
+            minimapCtx.fillRect(x, y, pxPerCell + 0.5, pxPerCell + 0.5);
+          } else if (val === 2) {
+            minimapCtx.fillStyle = '#2ed573';
+            minimapCtx.fillRect(x + 4, y + 4, pxPerCell - 8, pxPerCell - 8);
+          }
         }
       }
 
