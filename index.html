@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.2v</title>
+  <title>백룸 3D 맵 — 2.3v</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,7 +419,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.2v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.3v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -501,7 +501,7 @@
     </div>
   </div>
   <div id="info" style="display:none;pointer-events:auto;">
-    <strong>백룸 3D 맵 (2.2v)</strong><br />
+    <strong>백룸 3D 맵 (2.3v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -769,6 +769,7 @@
     let roomStateData = {};
     let roomStartTimeMs = Date.now();
     let roleRevealed = false;
+    let hunterRoleAnnounced = false;
     let hunterFreezeRemain = 0;
     let hunterQuizActive = false;
     let hunterQuizSolved = 0;
@@ -1437,9 +1438,19 @@
 
         if (players[myId] && players[myId].role) {
           myRole = players[myId].role;
+          if (gameMode === 'hunter' && gameStarted && !hunterRoleAnnounced) {
+            hunterRoleAnnounced = true;
+            showAlert(myRole === 'hunter'
+              ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
+              : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
+          }
         }
 
-        if (typeof roomStateData.keypadsDone === 'number' && roomStateData.keypadsDone > keypadsSolved) {
+        if (typeof roomStateData.keypadsDone === 'number' && roomStateData.keypadsDone !== keypadsSolved) {
+          if (roomStateData.keypadsDone < keypadsSolved && gameMode === 'spy') {
+            sfx.playWrong();
+            showAlert('⚠ 누군가 키패드를 사보타주(고장)냈습니다!');
+          }
           keypadsSolved = roomStateData.keypadsDone;
           hudKeypadEl.textContent = `${keypadsSolved} / 4`;
         }
@@ -1493,6 +1504,7 @@
             remotePlayers[pid] = { mesh, isHunterLook, targetX: p.x || 0, targetZ: p.z || -4, targetYaw: p.yaw || 0 };
           }
           const rp = remotePlayers[pid];
+          rp.role = p.role || 'survivor';
           rp.targetX = p.x || 0;
           rp.targetZ = p.z || -4;
           rp.targetYaw = p.yaw || 0;
@@ -1954,6 +1966,7 @@
       roomStartTimeMs = syncStartTime || Date.now();
       gameStarted = true;
       roleRevealed = false;
+      hunterRoleAnnounced = false;
       hunterFreezeRemain = 0;
       hunterQuizActive = false;
       hunterQuizSolved = 0;
@@ -1969,8 +1982,11 @@
       updateLowHpOverlay();
       if (gameMode === 'spy') {
         showAlert('스파이 모드 시작! 10초 뒤 역할이 공개됩니다.');
-      } else if (gameMode === 'hunter') {
-        showAlert('사냥 모드 시작! 술래는 10초 뒤부터 움직일 수 있습니다.');
+      } else if (gameMode === 'hunter' && !hunterRoleAnnounced) {
+        hunterRoleAnnounced = true;
+        showAlert(myRole === 'hunter'
+          ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
+          : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
       }
       canvas.requestPointerLock?.();
     }
@@ -2155,7 +2171,7 @@
           let detected = false;
           for (const pid of Object.keys(remotePlayers)) {
             const rp = remotePlayers[pid];
-            if (!rp) continue;
+            if (!rp || rp.role !== 'spy') continue;
             const d = Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z);
             if (d <= 10) detected = true;
           }
@@ -2755,6 +2771,25 @@
           promptEl.textContent = `[E] 옷장 ${near.isOpen ? '닫기' : '열기'}`;
         } else {
           promptEl.textContent = `[E] ${near.name} ${near.isOpen ? '닫기' : '열기'}`;
+        }
+      } else if (gameMode === 'spy' && myRole === 'spy' && roleRevealed && !gameOver) {
+        let canStab = false;
+        for (const pid of Object.keys(remotePlayers)) {
+          const rp = remotePlayers[pid];
+          if (!rp || !rp.mesh.visible) continue;
+          if (Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z) < 2.6) {
+            canStab = true;
+            break;
+          }
+        }
+        if (spyAttackCooldown > 0) {
+          promptEl.style.display = 'block';
+          promptEl.textContent = `기습 쿨타임: ${Math.ceil(spyAttackCooldown)}초`;
+        } else if (canStab) {
+          promptEl.style.display = 'block';
+          promptEl.textContent = '클릭: 기습!';
+        } else {
+          promptEl.style.display = 'none';
         }
       } else {
         promptEl.style.display = 'none';
