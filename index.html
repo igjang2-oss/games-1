@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.0v</title>
+  <title>백룸 3D 맵 — 2.1v</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,10 +418,18 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.0v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.1v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
+      </div>
+      <div class="field">
+        <label>문제 난이도</label>
+        <select id="difficultySelect" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,240,130,0.25);background:rgba(30,26,12,0.9);color:#fff6c2;font-size:0.95rem;outline:none;">
+          <option value="easy">쉬움 (단어·기초 위주)</option>
+          <option value="normal" selected>보통 (중급 문법 1~2개 포함)</option>
+          <option value="hard">어려움 (중급·스펠링·반의어 강화)</option>
+        </select>
       </div>
       <button id="createRoomBtn" class="btn btn-primary">방 만들기</button>
       <div class="field" style="margin-top: 14px;">
@@ -493,7 +501,7 @@
   </div>
 
   <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (2.0v)</strong><br />
+    <strong>백룸 3D 맵 (2.1v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
@@ -667,6 +675,27 @@
       '10. 전치사: on the desk(위), in the sky(안), at school(장소)'
     ];
 
+    const SPELLING_QUESTIONS = [
+      { q: '아침 식사 = b r e a k _ a s t', choices: ['f', 'p', 't', 'c'], a: 0 },
+      { q: '도서관 = l i b _ a r y', choices: ['l', 'r', 'n', 'm'], a: 1 },
+      { q: '병원 = h o s p _ t a l', choices: ['a', 'e', 'i', 'o'], a: 2 },
+      { q: '우산 = u m b r _ l l a', choices: ['a', 'e', 'i', 'o'], a: 1 },
+      { q: '약속하다 = p r o m _ s e', choices: ['a', 'e', 'i', 'u'], a: 2 },
+      { q: '위험한 = d a n g _ r o u s', choices: ['a', 'e', 'i', 'o'], a: 1 },
+      { q: '중요한 = i m p o r _ a n t', choices: ['d', 't', 's', 'n'], a: 1 },
+      { q: '기억하다 = r e m _ m b e r', choices: ['a', 'e', 'i', 'o'], a: 1 }
+    ];
+
+    const ANTONYM_QUESTIONS = [
+      { q: '"happy" (행복한) 의 반의어는?', choices: ['sad', 'kind', 'brave', 'funny'], a: 0 },
+      { q: '"difficult" (어려운) 의 반의어는?', choices: ['famous', 'easy', 'special', 'useful'], a: 1 },
+      { q: '"forget" (잊다) 의 반의어는?', choices: ['arrive', 'borrow', 'remember', 'decide'], a: 2 },
+      { q: '"quiet" (조용한) 의 반의어는?', choices: ['noisy', 'careful', 'honest', 'lazy'], a: 0 },
+      { q: '"healthy" (건강한) 의 반의어는?', choices: ['sick', 'tired', 'hungry', 'bored'], a: 0 },
+      { q: '"different" (다른) 의 반의어는?', choices: ['same', 'big', 'fast', 'special'], a: 0 },
+      { q: '"arrive" (도착하다) 의 반의어는?', choices: ['leave', 'invite', 'choose', 'explain'], a: 0 }
+    ];
+
     const canvas = document.getElementById('gameCanvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(1);
@@ -733,6 +762,7 @@
     let roomCode = '';
     let isHost = false;
     let gameMode = 'survival';
+    let quizDifficulty = 'normal';
     let partyMembers = [];
     const remotePlayers = {};
     let roomStateData = {};
@@ -1198,11 +1228,14 @@
     let monsterSpawned = false;
     let monsterState = 'patrol';
     let monsterTarget = null;
+    let monsterNoiseTarget = null;
+    let monsterNoiseTimer = 0;
     let monsterLostTimer = 0;
     let monsterStuckTimer = 0;
     let lastMonsterPos = new THREE.Vector3();
     let lastMonsterCell = { r: -1, c: -1 };
     let gameOver = false;
+    let keypadLockUntil = 0;
     let maxStamina = 70;
     let stamina = maxStamina;
     let staminaExhausted = false;
@@ -1654,28 +1687,66 @@
       activeKeypad = kp;
       document.exitPointerLock?.();
 
-      const needIntermediate = (keypadsSolved >= 2 && intermediateSolvedCount === 0);
       const roll = Math.random();
       let qObj;
       let isIntermediate = false;
 
-      if (needIntermediate || roll < 0.42) {
-        const g = INTERMEDIATE_GRAMMAR[Math.floor(Math.random() * INTERMEDIATE_GRAMMAR.length)];
-        qObj = { title: `영어 키패드 [중급 · ${g.type}]`, q: g.q, choices: g.choices, a: g.a };
-        isIntermediate = true;
-      } else if (roll < 0.65) {
-        const g = GRAMMAR_QUESTIONS[Math.floor(Math.random() * GRAMMAR_QUESTIONS.length)];
-        qObj = { title: '영어 키패드 [기초 문법]', q: g.q, choices: g.choices, a: g.a };
-      } else {
-        const idx = Math.floor(Math.random() * VOCAB_DATA.length);
-        const [word, meaning] = VOCAB_DATA[idx];
-        const choices = [meaning];
-        while (choices.length < 4) {
-          const m = VOCAB_DATA[Math.floor(Math.random() * VOCAB_DATA.length)][1];
-          if (!choices.includes(m)) choices.push(m);
+      if (quizDifficulty === 'easy') {
+        if (roll < 0.25) {
+          const g = GRAMMAR_QUESTIONS[Math.floor(Math.random() * GRAMMAR_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [기초 문법]', q: g.q, choices: g.choices, a: g.a };
+        } else if (roll < 0.45) {
+          const sp = SPELLING_QUESTIONS[Math.floor(Math.random() * SPELLING_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [스펠링 빈칸]', q: sp.q, choices: sp.choices, a: sp.a };
+        } else {
+          const idx = Math.floor(Math.random() * VOCAB_DATA.length);
+          const [word, meaning] = VOCAB_DATA[idx];
+          const choices = [meaning];
+          while (choices.length < 4) {
+            const m = VOCAB_DATA[Math.floor(Math.random() * VOCAB_DATA.length)][1];
+            if (!choices.includes(m)) choices.push(m);
+          }
+          choices.sort(() => Math.random() - 0.5);
+          qObj = { title: '영어 키패드 [단어 뜻]', q: `"${word}" 의 뜻은?`, choices, a: choices.indexOf(meaning) };
         }
-        choices.sort(() => Math.random() - 0.5);
-        qObj = { title: '영어 키패드 [단어]', q: `"${word}" 의 뜻은?`, choices, a: choices.indexOf(meaning) };
+      } else if (quizDifficulty === 'hard') {
+        if (roll < 0.55) {
+          const g = INTERMEDIATE_GRAMMAR[Math.floor(Math.random() * INTERMEDIATE_GRAMMAR.length)];
+          qObj = { title: `영어 키패드 [중급 · ${g.type}]`, q: g.q, choices: g.choices, a: g.a };
+          isIntermediate = true;
+        } else if (roll < 0.78) {
+          const an = ANTONYM_QUESTIONS[Math.floor(Math.random() * ANTONYM_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [반의어]', q: an.q, choices: an.choices, a: an.a };
+        } else {
+          const sp = SPELLING_QUESTIONS[Math.floor(Math.random() * SPELLING_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [스펠링 빈칸]', q: sp.q, choices: sp.choices, a: sp.a };
+        }
+      } else {
+        const needIntermediate = (keypadsSolved >= 2 && intermediateSolvedCount === 0);
+        if (needIntermediate || roll < 0.36) {
+          const g = INTERMEDIATE_GRAMMAR[Math.floor(Math.random() * INTERMEDIATE_GRAMMAR.length)];
+          qObj = { title: `영어 키패드 [중급 · ${g.type}]`, q: g.q, choices: g.choices, a: g.a };
+          isIntermediate = true;
+        } else if (roll < 0.55) {
+          const g = GRAMMAR_QUESTIONS[Math.floor(Math.random() * GRAMMAR_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [기초 문법]', q: g.q, choices: g.choices, a: g.a };
+        } else if (roll < 0.70) {
+          const sp = SPELLING_QUESTIONS[Math.floor(Math.random() * SPELLING_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [스펠링 빈칸]', q: sp.q, choices: sp.choices, a: sp.a };
+        } else if (roll < 0.85) {
+          const an = ANTONYM_QUESTIONS[Math.floor(Math.random() * ANTONYM_QUESTIONS.length)];
+          qObj = { title: '영어 키패드 [반의어]', q: an.q, choices: an.choices, a: an.a };
+        } else {
+          const idx = Math.floor(Math.random() * VOCAB_DATA.length);
+          const [word, meaning] = VOCAB_DATA[idx];
+          const choices = [meaning];
+          while (choices.length < 4) {
+            const m = VOCAB_DATA[Math.floor(Math.random() * VOCAB_DATA.length)][1];
+            if (!choices.includes(m)) choices.push(m);
+          }
+          choices.sort(() => Math.random() - 0.5);
+          qObj = { title: '영어 키패드 [단어 뜻]', q: `"${word}" 의 뜻은?`, choices, a: choices.indexOf(meaning) };
+        }
       }
 
       document.getElementById('quizTitle').textContent = qObj.title;
@@ -1688,6 +1759,7 @@
         btn.className = 'quiz-choice';
         btn.textContent = choice;
         btn.onclick = () => {
+          if (Date.now() < keypadLockUntil) return;
           if (i === qObj.a) {
             sfx.playSuccess();
             activeKeypad.isOpen = true;
@@ -1712,7 +1784,23 @@
             }
           } else {
             sfx.playWrong();
-            document.getElementById('quizFeedback').textContent = '오답입니다! 다시 확인해 보세요.';
+            sfx.playAlarm();
+            keypadLockUntil = Date.now() + 3000;
+            if (activeKeypad && gameMode === 'survival') {
+              monsterNoiseTarget = activeKeypad.group.position.clone();
+              monsterNoiseTimer = 8.0;
+              monsterTarget = monsterNoiseTarget.clone();
+            }
+            const fb = document.getElementById('quizFeedback');
+            const btns = box.querySelectorAll('button');
+            btns.forEach((b) => { b.disabled = true; b.style.opacity = '0.45'; });
+            fb.textContent = '⚠ 오답! 경고음이 울려 괴물이 유인됩니다! (3초 잠금)';
+            setTimeout(() => {
+              btns.forEach((b) => { b.disabled = false; b.style.opacity = '1'; });
+              if (fb.textContent.includes('3초 잠금')) {
+                fb.textContent = '다시 시도해 보세요!';
+              }
+            }, 3000);
           }
         };
         box.appendChild(btn);
@@ -1749,6 +1837,7 @@
 
     document.getElementById('createRoomBtn').onclick = async () => {
       myName = document.getElementById('nickInput').value.trim() || '플레이어';
+      quizDifficulty = document.getElementById('difficultySelect')?.value || 'normal';
       roomCode = makeRoomCode();
       isHost = true;
       updateHostControls();
@@ -1762,6 +1851,7 @@
 
     document.getElementById('joinRoomBtn').onclick = async () => {
       myName = document.getElementById('nickInput').value.trim() || '플레이어';
+      quizDifficulty = document.getElementById('difficultySelect')?.value || 'normal';
       const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
       if (code.length !== 6) return;
       roomCode = code;
@@ -2292,6 +2382,10 @@
         const speed = isHunter
           ? (hunterAttackCooldown > 0 ? 3.2 : (hunterChasing ? 5.6 : 3.8))
           : baseSpeed;
+        if (isRunning && gameMode === 'survival' && monsterSpawned && previewMonster.position.distanceTo(myPos) < 16) {
+          monsterNoiseTarget = myPos.clone();
+          monsterNoiseTimer = 4.0;
+        }
         sfx.stepTimer += dt;
         if (sfx.stepTimer > (isRunning ? 0.27 : 0.48)) {
           sfx.stepTimer = 0;
@@ -2438,8 +2532,20 @@
           const distGoal = toGoal.length();
 
           if (monsterState === 'patrol' && distGoal < 0.85) {
+            if (monsterNoiseTarget && previewMonster.position.distanceTo(monsterNoiseTarget) < 1.2) {
+              monsterNoiseTarget = null;
+              monsterNoiseTimer = 0;
+            }
             monsterTarget = pickNextNeighborCell(previewMonster.position);
-          } else if (distGoal > 0.25) {
+          }
+          if (monsterNoiseTimer > 0) {
+            monsterNoiseTimer = Math.max(0, monsterNoiseTimer - dt);
+            if (monsterNoiseTimer <= 0) monsterNoiseTarget = null;
+          }
+          if (monsterState === 'patrol' && monsterNoiseTarget) {
+            monsterTarget = monsterNoiseTarget;
+          }
+          if (distGoal > 0.25) {
             toGoal.normalize();
             const step = toGoal.clone().multiplyScalar(speed * dt);
             const nextX = previewMonster.position.clone().add(new THREE.Vector3(step.x, 0, 0));
