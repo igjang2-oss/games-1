@@ -13,13 +13,131 @@
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
       touch-action: none;
     }
     #gameCanvas {
       width: 100vw;
+      height: 100vh;
       height: 100dvh;
       display: block;
+      touch-action: none;
     }
+    /* 모바일 전용 컨트롤 UI (PC에서는 기본 숨김) */
+    #mobileControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      display: none;
+    }
+    .joy-base {
+      position: fixed;
+      bottom: 28px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(20, 18, 8, 0.45);
+      border: 2px solid rgba(255, 240, 130, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #lookJoyBase { left: 22px; }
+    #moveJoyBase { right: 22px; }
+    .joy-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 240, 130, 0.55);
+      border: 2px solid #fffa87;
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+    .joy-label {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      color: rgba(255, 250, 160, 0.85);
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px 3px #000;
+    }
+    #mobileActions {
+      position: fixed;
+      right: 18px;
+      bottom: 156px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .m-row {
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .m-btn {
+      pointer-events: auto;
+      touch-action: manipulation;
+      min-width: 48px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: rgba(20, 18, 8, 0.72);
+      border: 1.5px solid rgba(255, 240, 130, 0.55);
+      color: #fffa87;
+      font-weight: bold;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .m-btn:active, .m-btn.active {
+      background: rgba(230, 198, 77, 0.85);
+      color: #181406;
+    }
+    .m-btn.attack {
+      border-color: #ff4757;
+      color: #ff6b81;
+      display: none;
+    }
+    body.is-mobile #info {
+      font-size: 0.72rem;
+      padding: 8px 10px;
+      top: 10px;
+      left: 10px;
+      max-width: 190px;
+    }
+    body.is-mobile #hud {
+      top: 10px;
+      right: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      gap: 6px;
+    }
+    body.is-mobile #minimapWrap {
+      width: 96px;
+      height: 96px;
+      left: 12px;
+      top: 118px;
+      bottom: auto;
+    }
+    body.is-mobile #statusHud {
+      left: 50%;
+      right: auto;
+      bottom: 12px;
+      transform: translateX(-50%);
+      align-items: center;
+    }
+    body.is-mobile #invSlots { display: none; }
+    body.is-mobile #staminaWrap { width: 130px; height: 9px; }
+    body.is-mobile #prompt { bottom: 162px; font-size: 0.85rem; padding: 7px 14px; }
     #crosshair {
       position: fixed;
       left: 50%;
@@ -402,108 +520,6 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
-    /* === 3.0v 모바일 전용 조이스틱 & 터치 버튼 === */
-    #mobileControls {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 15;
-      display: none;
-    }
-    .joy-zone {
-      position: fixed;
-      bottom: 24px;
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      background: rgba(255, 240, 130, 0.08);
-      border: 2px solid rgba(255, 240, 130, 0.35);
-      pointer-events: auto;
-      touch-action: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #lookJoyZone { left: 22px; }
-    #moveJoyZone { right: 22px; }
-    .joy-knob {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: rgba(255, 240, 130, 0.42);
-      border: 2px solid #fffa87;
-      box-shadow: 0 0 12px rgba(255, 250, 135, 0.3);
-      pointer-events: none;
-      transform: translate(0px, 0px);
-    }
-    .joy-label {
-      position: absolute;
-      top: -22px;
-      font-size: 0.72rem;
-      color: rgba(255, 250, 180, 0.75);
-      font-weight: bold;
-      pointer-events: none;
-    }
-    #mobileActionBtns {
-      position: fixed;
-      right: 18px;
-      bottom: 158px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-      pointer-events: none;
-    }
-    .m-btn-row {
-      display: flex;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    .m-btn {
-      min-width: 52px;
-      height: 46px;
-      padding: 0 12px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(255, 240, 130, 0.55);
-      background: rgba(20, 18, 8, 0.82);
-      color: #fffa87;
-      font-weight: bold;
-      font-size: 0.82rem;
-      touch-action: none;
-      cursor: pointer;
-    }
-    .m-btn:active, .m-btn.active {
-      background: rgba(230, 198, 77, 0.9);
-      color: #181406;
-    }
-    .m-btn-e {
-      min-width: 82px;
-      border-color: #7bed9f;
-      color: #7bed9f;
-    }
-    .m-btn-atk {
-      border-color: #ff4757;
-      color: #ff6b81;
-      display: none;
-    }
-    body.is-mobile #info {
-      display: none !important;
-    }
-    body.is-mobile #minimapWrap {
-      width: 112px;
-      height: 112px;
-      top: 14px;
-      bottom: auto;
-      left: 14px;
-    }
-    body.is-mobile #statusHud {
-      top: 56px;
-      bottom: auto;
-      right: 14px;
-    }
-    body.is-mobile #prompt {
-      bottom: 152px;
-    }
   </style>
   <script type="importmap">
     {
@@ -552,9 +568,8 @@
         제한 시간 <strong>3분</strong> 안에 맵 곳곳의 <strong>영어 키패드 4개</strong>를 풀어 탈출구 2개의 철창을 열고 빛 속으로 탈출하세요!<br />
         <small style="color:#c9be82;">※ 파티룸에서 방장이 난이도(쉬움/보통/어려움)를 설정할 수 있습니다.</small><br /><br />
         <strong style="color:#fffa87;">2. 기본 조작</strong><br />
-        • <strong>마우스 클릭 & 이동</strong>: 1인칭 시점 회전 (ESC 해제)<br />
-        • <strong>WASD</strong>: 이동 | <strong>Shift</strong>: 달리기 (스태미나 소모, 환풍구 안 불가)<br />
-        • <strong>E</strong>: 키패드 풀기, 옷장/서랍 열기, 환풍구 숨기, <strong>시체 아이템 수거</strong>, 탈출<br /><br />
+        • <strong>PC</strong>: 마우스 클릭(시점), WASD(이동), Shift(달리기), E(상호작용)<br />
+        • <strong>모바일</strong>: 왼쪽 조이스틱(시점), 오른쪽 조이스틱(이동), 터치 버튼<br /><br />
         <strong style="color:#fffa87;">3. 아이템 단축키 (서랍·시체에서 획득)</strong><br />
         • <strong>[1] 치료제</strong> (맵에 5개): 체력 1 → 2 회복<br />
         • <strong>[2] 회복제</strong>: 스태미나 100% 즉시 회복<br />
@@ -635,6 +650,30 @@
   <div id="stabFlash"></div>
   <div id="blackoutOverlay"></div>
 
+  <!-- 모바일 전용 조작 UI -->
+  <div id="mobileControls">
+    <div id="lookJoyBase" class="joy-base">
+      <span class="joy-label">시점</span>
+      <div id="lookJoyKnob" class="joy-knob"></div>
+    </div>
+    <div id="moveJoyBase" class="joy-base">
+      <span class="joy-label">이동</span>
+      <div id="moveJoyKnob" class="joy-knob"></div>
+    </div>
+    <div id="mobileActions">
+      <div class="m-row">
+        <button id="mBtnHeal" class="m-btn">💊 <span id="mCountHeal">0</span></button>
+        <button id="mBtnStamina" class="m-btn">⚡ <span id="mCountStamina">0</span></button>
+        <button id="mBtnCross" class="m-btn">✝ <span id="mCountCross">0</span></button>
+      </div>
+      <div class="m-row">
+        <button id="mBtnAttack" class="m-btn attack">공격</button>
+        <button id="mBtnRun" class="m-btn">달리기</button>
+        <button id="mBtnInteract" class="m-btn">E</button>
+      </div>
+    </div>
+  </div>
+
   <div id="statusHud">
     <div id="invSlots">
       <div class="inv-slot" id="slotHeal">
@@ -657,30 +696,6 @@
       </div>
     </div>
     <div id="staminaWrap"><div id="staminaBar"></div></div>
-  </div>
-
-  <!-- 3.0v 모바일 터치 컨트롤 -->
-  <div id="mobileControls">
-    <div id="lookJoyZone" class="joy-zone">
-      <span class="joy-label">시점</span>
-      <div id="lookJoyKnob" class="joy-knob"></div>
-    </div>
-    <div id="moveJoyZone" class="joy-zone">
-      <span class="joy-label">이동</span>
-      <div id="moveJoyKnob" class="joy-knob"></div>
-    </div>
-    <div id="mobileActionBtns">
-      <div class="m-btn-row">
-        <button id="mBtnItem1" class="m-btn">💊 1</button>
-        <button id="mBtnItem2" class="m-btn">⚡ 2</button>
-        <button id="mBtnItem3" class="m-btn">✝ 3</button>
-      </div>
-      <div class="m-btn-row">
-        <button id="mBtnAtk" class="m-btn m-btn-atk">공격</button>
-        <button id="mBtnRun" class="m-btn">달리기</button>
-        <button id="mBtnE" class="m-btn m-btn-e">E 상호작용</button>
-      </div>
-    </div>
   </div>
 
   <div id="quizOverlay" class="overlay hidden">
@@ -881,156 +896,108 @@
     const openModeBtn = document.getElementById('openModeBtn');
     const waitHostMsg = document.getElementById('waitHostMsg');
     const promptEl = document.getElementById('prompt');
-    const mobileControlsEl = document.getElementById('mobileControls');
-    const lookJoyZone = document.getElementById('lookJoyZone');
-    const lookJoyKnob = document.getElementById('lookJoyKnob');
-    const moveJoyZone = document.getElementById('moveJoyZone');
-    const moveJoyKnob = document.getElementById('moveJoyKnob');
-    const mBtnRun = document.getElementById('mBtnRun');
-    const mBtnAtk = document.getElementById('mBtnAtk');
 
+    const slotHealEl = document.getElementById('slotHeal');
+    const slotStaminaEl = document.getElementById('slotStamina');
+    const slotCrossEl = document.getElementById('slotCross');
+    const countHealEl = document.getElementById('countHeal');
+    const countStaminaEl = document.getElementById('countStamina');
+    const countCrossEl = document.getElementById('countCross');
+
+    // 모바일 자동 감지 및 상태 변수
     const isMobile = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
     if (isMobile) document.body.classList.add('is-mobile');
-
-    let lookJoyVec = { x: 0, y: 0 };
-    let moveJoyVec = { x: 0, y: 0 };
+    const mobileControlsEl = document.getElementById('mobileControls');
+    const mBtnAttackEl = document.getElementById('mBtnAttack');
+    const mBtnRunEl = document.getElementById('mBtnRun');
+    const mCountHealEl = document.getElementById('mCountHeal');
+    const mCountStaminaEl = document.getElementById('mCountStamina');
+    const mCountCrossEl = document.getElementById('mCountCross');
     let mobileRunToggle = false;
-    let lookTouchId = null;
-    let moveTouchId = null;
+    const lookJoy = { x: 0, y: 0, id: null };
+    const moveJoy = { x: 0, y: 0, id: null };
 
-    function bindJoystick(zone, knob, onChange, getId, setId) {
-      const maxR = 38;
-      const updateKnob = (touch) => {
-        const rect = zone.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        let dx = touch.clientX - cx;
-        let dy = touch.clientY - cy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > maxR) {
-          dx = (dx / dist) * maxR;
-          dy = (dy / dist) * maxR;
-        }
-        knob.style.transform = `translate(${dx}px, ${dy}px)`;
-        onChange(dx / maxR, dy / maxR);
-      };
-      zone.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (getId() !== null) return;
-        const t = e.changedTouches[0];
-        setId(t.identifier);
-        updateKnob(t);
-      }, { passive: false });
-      zone.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier === getId()) {
-            updateKnob(t);
-            break;
-          }
-        }
-      }, { passive: false });
-      const endFn = (e) => {
-        for (const t of e.changedTouches) {
-          if (t.identifier === getId()) {
-            setId(null);
-            knob.style.transform = 'translate(0px, 0px)';
-            onChange(0, 0);
-            break;
-          }
-        }
-      };
-      zone.addEventListener('touchend', endFn);
-      zone.addEventListener('touchcancel', endFn);
+    let gameStarted = false;
+    const keys = {};
+    const myPos = new THREE.Vector3(0, 1.55, -4);
+    let yaw = 0;
+    let pitch = 0;
+
+    let myName = '플레이어';
+    let myRole = 'survivor';
+    let roomCode = '';
+    let isHost = false;
+    let gameMode = 'survival';
+    let quizDifficulty = 'normal';
+    let partyMembers = [];
+    const remotePlayers = {};
+    let roomStateData = {};
+    let roomStartTimeMs = Date.now();
+    let currentRoundId = 0;
+    const corpses = {};
+    let roleRevealed = false;
+    let hunterRoleAnnounced = false;
+    let ignoreAutoEnterUntil = 0;
+    let hunterFreezeRemain = 0;
+    let hunterQuizActive = false;
+    let hunterQuizSolved = 0;
+    let minimapTimer = 0;
+    let netSyncTimer = 0;
+
+    let healCount = 0;
+    let staminaItemCount = 0;
+    let crossCount = 0;
+
+    function updateInventoryUI() {
+      countHealEl.textContent = healCount;
+      countStaminaEl.textContent = staminaItemCount;
+      countCrossEl.textContent = crossCount;
+      if (mCountHealEl) mCountHealEl.textContent = healCount;
+      if (mCountStaminaEl) mCountStaminaEl.textContent = staminaItemCount;
+      if (mCountCrossEl) mCountCrossEl.textContent = crossCount;
+      slotHealEl.classList.toggle('active', healCount > 0);
+      slotStaminaEl.classList.toggle('active', staminaItemCount > 0);
+      slotCrossEl.classList.toggle('active', crossCount > 0);
     }
 
-    bindJoystick(lookJoyZone, lookJoyKnob, (x, y) => { lookJoyVec = { x, y }; }, () => lookTouchId, (v) => { lookTouchId = v; });
-    bindJoystick(moveJoyZone, moveJoyKnob, (x, y) => { moveJoyVec = { x, y }; }, () => moveTouchId, (v) => { moveTouchId = v; });
-
-    function triggerKeyCode(code) {
-      window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    function updateHostControls() {
+      if (!openModeBtn || !waitHostMsg) return;
+      openModeBtn.disabled = !isHost;
+      openModeBtn.style.display = isHost ? 'block' : 'none';
+      waitHostMsg.style.display = isHost ? 'none' : 'block';
+      const diffSel = document.getElementById('difficultySelect');
+      if (diffSel) diffSel.disabled = !isHost;
     }
-    document.getElementById('mBtnE').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('KeyE'); }, { passive: false });
-    document.getElementById('mBtnItem1').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit1'); }, { passive: false });
-    document.getElementById('mBtnItem2').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit2'); }, { passive: false });
-    document.getElementById('mBtnItem3').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKeyCode('Digit3'); }, { passive: false });
-    mBtnRun.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      mobileRunToggle = !mobileRunToggle;
-      mBtnRun.classList.toggle('active', mobileRunToggle);
-    }, { passive: false });
-    mBtnAtk.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      canvas.dispatchEvent(new MouseEvent('click'));
-    }, { passive: false });
-    const lightPanelGeo = new THREE.PlaneGeometry(1.6, 1.6);
-    const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
 
-    const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x9e8f3e });
-
-    // === 3.0v 누락된 전역 변수 및 헬퍼 함수 복구 ===
     const H = GRID.length;
     const W = GRID[0].length;
     const walls = [];
     const interactables = [];
     const ceilingLights = [];
-    const remotePlayers = {};
-    const corpses = {};
-    const keys = {};
-
-    let myPos = new THREE.Vector3(0, 1.55, -4);
-    let savedVentPos = new THREE.Vector3(0, 1.55, -4);
-    let targetEyeY = 1.55;
-    let yaw = 0;
-    let pitch = 0;
     let hidingVent = null;
-    let activeKeypad = null;
-
-    let myName = '플레이어';
-    let roomCode = '';
-    let isHost = false;
-    let partyMembers = [];
-    let roomStateData = {};
-    let gameMode = 'survival';
-    let quizDifficulty = 'normal';
-    let myRole = 'survivor';
-    let gameStarted = false;
-    let roleRevealed = false;
-    let hunterRoleAnnounced = false;
-    let hunterFreezeRemain = 0;
-    let hunterQuizActive = false;
-    let hunterQuizSolved = 0;
+    const savedVentPos = new THREE.Vector3();
+    let targetEyeY = 1.55;
     let keypadsSolved = 0;
     let intermediateSolvedCount = 0;
     let exitsOpen = false;
-    let healCount = 0;
-    let staminaItemCount = 0;
-    let crossCount = 0;
-    let roomStartTimeMs = Date.now();
-    let ignoreAutoEnterUntil = 0;
-    let currentRoundId = 0;
-    let minimapTimer = 0;
-    let netSyncTimer = 0;
+    let activeKeypad = null;
 
-    function updateHostControls() {
-      const diffSel = document.getElementById('difficultySelect');
-      if (diffSel) diffSel.disabled = !isHost;
-      if (openModeBtn) openModeBtn.style.display = isHost ? 'block' : 'none';
-      if (waitHostMsg) waitHostMsg.style.display = isHost ? 'none' : 'block';
-    }
+    const floorMat = new THREE.MeshLambertMaterial({ color: 0x6b5f2a });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
 
-    function updateInventoryUI() {
-      const ch = document.getElementById('countHeal');
-      const cs = document.getElementById('countStamina');
-      const cc = document.getElementById('countCross');
-      if (ch) ch.textContent = String(healCount);
-      if (cs) cs.textContent = String(staminaItemCount);
-      if (cc) cc.textContent = String(crossCount);
-      document.getElementById('slotHeal')?.classList.toggle('active', healCount > 0);
-      document.getElementById('slotStamina')?.classList.toggle('active', staminaItemCount > 0);
-      document.getElementById('slotCross')?.classList.toggle('active', crossCount > 0);
-    }
+    const ceilMat = new THREE.MeshLambertMaterial({ color: 0x9b8e4a });
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), ceilMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = WALL_H;
+    scene.add(ceiling);
+
+    const lightPanelGeo = new THREE.PlaneGeometry(1.5, 0.55);
+    const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
+
+    const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x9e8f3e });
 
     function getWallDirection(r, c) {
       const dirs = [
@@ -1582,6 +1549,7 @@
       document.exitPointerLock?.();
       promptEl.style.display = 'none';
       promptEl.textContent = '';
+      if (mobileControlsEl) mobileControlsEl.style.display = 'none';
       resultTitleEl.textContent = title;
       resultDescEl.textContent = desc;
       resultOverlay.classList.remove('hidden');
@@ -1808,13 +1776,8 @@
       });
     }
 
-    canvas.addEventListener('click', () => {
-      if (!gameStarted) return;
-      if (!quizOverlay.classList.contains('hidden') || !noteOverlay.classList.contains('hidden')) return;
-      if (document.pointerLockElement !== canvas) {
-        canvas.requestPointerLock?.();
-        return;
-      }
+    function tryAttackAction() {
+      if (!gameStarted || gameOver) return;
       if (gameMode === 'hunter' && myRole === 'hunter' && hunterAttackCooldown <= 0 && hunterFreezeRemain <= 0) {
         let hitId = null;
         for (const pid of Object.keys(remotePlayers)) {
@@ -1860,6 +1823,16 @@
           showAlert('기습 성공! (다음 기습 쿨타임: 10초)');
         }
       }
+    }
+
+    canvas.addEventListener('click', () => {
+      if (!gameStarted || isMobile) return;
+      if (!quizOverlay.classList.contains('hidden') || !noteOverlay.classList.contains('hidden')) return;
+      if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+        return;
+      }
+      tryAttackAction();
     });
 
     function assignDrawerLoot() {
@@ -1889,6 +1862,7 @@
       document.exitPointerLock?.();
       promptEl.style.display = 'none';
       promptEl.textContent = '';
+      if (mobileControlsEl) mobileControlsEl.style.display = 'none';
       if (roomCode) {
         updatePlayer(roomCode, getMyId(), {
           alive: false,
@@ -1967,7 +1941,7 @@
             if (hunterQuizSolved >= 3 || hunterFreezeRemain <= 0) {
               hunterQuizActive = false;
               quizOverlay.classList.add('hidden');
-              canvas.requestPointerLock?.();
+              if (!isMobile) canvas.requestPointerLock?.();
               showAlert('3문제 완료! 정지 시간이 단축되었습니다!');
             } else {
               openHunterUnfreezeQuiz();
@@ -2069,7 +2043,7 @@
               updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: keypadsSolved >= 4 });
             }
             quizOverlay.classList.add('hidden');
-            canvas.requestPointerLock?.();
+            if (!isMobile) canvas.requestPointerLock?.();
             if (keypadsSolved >= 4 && !exitsOpen) {
               exitsOpen = true;
               sfx.playAlarm();
@@ -2165,11 +2139,9 @@
       vignetteEl.style.display = 'none';
       minimapWrapEl.style.display = 'none';
       statusHudEl.style.display = 'none';
-      mobileControlsEl.style.display = 'none';
+      if (mobileControlsEl) mobileControlsEl.style.display = 'none';
       mobileRunToggle = false;
-      mBtnRun.classList.remove('active');
-      lookJoyVec = { x: 0, y: 0 };
-      moveJoyVec = { x: 0, y: 0 };
+      mBtnRunEl?.classList.remove('active');
       promptEl.style.display = 'none';
       promptEl.textContent = '';
       quizOverlay.classList.add('hidden');
@@ -2231,7 +2203,7 @@
     document.getElementById('closeQuizBtn').onclick = () => {
       quizOverlay.classList.add('hidden');
       noteOverlay.classList.add('hidden');
-      canvas.requestPointerLock?.();
+      if (!isMobile) canvas.requestPointerLock?.();
     };
 
     function makeRoomCode() {
@@ -2325,9 +2297,9 @@
       vignetteEl.style.display = 'block';
       minimapWrapEl.style.display = 'block';
       statusHudEl.style.display = 'flex';
-      if (isMobile) {
+      if (isMobile && mobileControlsEl) {
         mobileControlsEl.style.display = 'block';
-        mBtnAtk.style.display = ((gameMode === 'hunter' && myRole === 'hunter') || (gameMode === 'spy' && myRole === 'spy')) ? 'inline-block' : 'none';
+        mBtnAttackEl.style.display = (gameMode === 'hunter' || gameMode === 'spy') ? 'flex' : 'none';
       }
 
       ambientLight.intensity = 0.25;
@@ -2335,7 +2307,9 @@
       flashlight.intensity = 2.6;
       previewMonster.visible = false;
       if (!isMobile) canvas.requestPointerLock?.();
+
       if (gameMode === 'hunter') {
+        hunterRoleAnnounced = true;
         showAlert(myRole === 'hunter'
           ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
           : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
@@ -2413,189 +2387,282 @@
       }
     });
 
+    function triggerInteract() {
+      if (!gameStarted || gameOver) return;
+      if (hidingVent) {
+        sfx.playInteract();
+        hidingVent.isOpen = false;
+        ventOverlay.style.display = 'none';
+        myPos.copy(savedVentPos);
+        targetEyeY = 1.55;
+        hidingVent = null;
+        return;
+      }
+      const nearCorpse = findNearestCorpse();
+      if (nearCorpse && !(gameMode === 'hunter' && myRole === 'hunter')) {
+        const c = nearCorpse.data;
+        if (!c.looted) {
+          c.looted = true;
+          const total = (c.heal || 0) + (c.stamina || 0) + (c.cross || 0);
+          if (total > 0) {
+            healCount += (c.heal || 0);
+            staminaItemCount += (c.stamina || 0);
+            crossCount += (c.cross || 0);
+            updateInventoryUI();
+            sfx.playSuccess();
+            showAlert(`${c.name}의 아이템을 수거했습니다! (치료제+${c.heal || 0}, 회복제+${c.stamina || 0}, 십자가+${c.cross || 0})`);
+          } else {
+            showAlert(`${c.name}은(는) 들고 있던 아이템이 없습니다.`);
+          }
+          if (roomCode) updatePlayer(roomCode, nearCorpse.id, { lootedByOthers: true });
+        } else {
+          showAlert('이미 수거된 시체입니다.');
+        }
+        return;
+      }
+      const target = findNearestInteractable();
+      if (target) {
+        if (target.type === 'vent') {
+          if (gameMode === 'hunter' && myRole === 'hunter') {
+            sfx.playInteract();
+            target.isOpen = true;
+            if (roomCode) updateRoomState(roomCode, { kickVentAt: Date.now() });
+            showAlert('환풍구를 확인했습니다!');
+          } else {
+            sfx.playInteract();
+            savedVentPos.copy(myPos);
+            hidingVent = target;
+            target.isOpen = true;
+            myPos.set(
+              target.group.position.x + target.dc * 0.45,
+              0.55,
+              target.group.position.z + target.dr * 0.45
+            );
+            yaw = target.rotY + Math.PI;
+            pitch = 0;
+            targetEyeY = 0.55;
+            ventOverlay.style.display = 'block';
+          }
+        } else if (target.type === 'keypad') {
+          if (gameMode === 'spy' && myRole === 'spy' && target.isOpen) {
+            target.isOpen = false;
+            keypadsSolved = Math.max(0, keypadsSolved - 1);
+            hudKeypadEl.textContent = `${keypadsSolved} / 4`;
+            if (roomCode) updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: false });
+            sfx.playWrong();
+            showAlert('사보타주 성공! 키패드를 다시 잠갔습니다.');
+          } else if (!target.isOpen) {
+            openKeypadQuiz(target);
+          }
+        } else if (target.type === 'exit') {
+          if (exitsOpen) {
+            if (roomCode) updatePlayer(roomCode, getMyId(), { escaped: true });
+            showResult('탈출 성공!', '백룸에서 무사히 빠져나왔습니다!');
+          } else {
+            showAlert('철창으로 잠겨 있습니다. 키패드 4개를 먼저 푸세요!');
+          }
+        } else if (target.type === 'drawer') {
+          sfx.playInteract();
+          target.isOpen = !target.isOpen;
+          if (target.isOpen && !target.looted) {
+            target.looted = true;
+            if (target.loot === 'cross') {
+              crossCount++;
+              updateInventoryUI();
+              sfx.playSuccess();
+              showAlert('✝ 십자가를 획득했습니다! [3] 키로 사용');
+            } else if (target.loot === 'heal') {
+              healCount++;
+              updateInventoryUI();
+              sfx.playSuccess();
+              showAlert('💊 치료제를 획득했습니다! [1] 키로 사용');
+            } else if (target.loot === 'stamina') {
+              staminaItemCount++;
+              updateInventoryUI();
+              sfx.playSuccess();
+              showAlert('⚡ 회복제를 획득했습니다! [2] 키로 사용');
+            } else {
+              showAlert('서랍이 비어 있습니다.');
+            }
+          }
+        } else {
+          sfx.playInteract();
+          target.isOpen = !target.isOpen;
+        }
+      }
+    }
+
+    function useHealItem() {
+      if (healCount <= 0) return;
+      if (playerHp >= 2) {
+        showAlert('이미 체력이 가득 차 있습니다!');
+      } else {
+        healCount--;
+        playerHp = 2;
+        updateInventoryUI();
+        updateLowHpOverlay();
+        sfx.playSuccess();
+        showAlert('💊 치료제 사용! 체력이 회복되었습니다.');
+      }
+    }
+
+    function useStaminaItem() {
+      if (staminaItemCount <= 0) return;
+      staminaItemCount--;
+      stamina = maxStamina;
+      staminaExhausted = false;
+      staminaBarEl.classList.remove('exhausted');
+      updateInventoryUI();
+      sfx.playSuccess();
+      showAlert('⚡ 회복제 사용! 스태미나가 100% 회복되었습니다.');
+    }
+
+    function useCrossItem() {
+      if (crossCount <= 0) return;
+      crossCount--;
+      updateInventoryUI();
+      if (gameMode === 'spy') {
+        let detected = false;
+        for (const pid of Object.keys(remotePlayers)) {
+          const rp = remotePlayers[pid];
+          if (!rp || rp.role !== 'spy') continue;
+          const d = Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z);
+          if (d <= 10) detected = true;
+        }
+        if (detected) {
+          if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + 5000 });
+          sfx.playSuccess();
+          flashOverlayEl.style.opacity = '0.9';
+          setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+          showAlert('✝ 십자가가 빛납니다! 근처 스파이를 5초간 봉인했습니다!');
+        } else {
+          showAlert('✝ 십자가가 조용합니다... (10m 이내 스파이 없음)');
+        }
+      } else if (gameMode === 'hunter') {
+        let inRange = false;
+        for (const pid of Object.keys(remotePlayers)) {
+          const rp = remotePlayers[pid];
+          if (!rp || !rp.isHunterLook) continue;
+          if (Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z) <= 10) inRange = true;
+        }
+        if (inRange) {
+          const freezeSec = 17;
+          monsterFreezeTimer = freezeSec;
+          if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
+          sfx.playSuccess();
+          flashOverlayEl.style.opacity = '0.9';
+          setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+          showAlert('✝ 십자가 발동! 술래가 17초간 정지했습니다!');
+        } else {
+          showAlert('✝ 십자가가 조용합니다... (10m 이내 술래 없음)');
+        }
+      } else {
+        const distMonster = monsterSpawned ? previewMonster.position.distanceTo(myPos) : Infinity;
+        if (distMonster <= 10) {
+          const freezeSec = 5;
+          monsterFreezeTimer = freezeSec;
+          if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
+          sfx.playSuccess();
+          flashOverlayEl.style.opacity = '0.9';
+          setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
+          showAlert('✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
+        } else {
+          showAlert('✝ 십자가가 조용합니다... (10m 이내 괴물 없음)');
+        }
+      }
+    }
+
+    // 모바일 가상 조이스틱 바인딩
+    function bindJoystick(baseId, knobId, state) {
+      const base = document.getElementById(baseId);
+      const knob = document.getElementById(knobId);
+      if (!base || !knob) return;
+      const maxR = 36;
+      const updatePos = (touch) => {
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = touch.clientX - cx;
+        let dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        state.x = dx / maxR;
+        state.y = dy / maxR;
+      };
+      base.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (state.id !== null) return;
+        const t = e.changedTouches[0];
+        state.id = t.identifier;
+        updatePos(t);
+      }, { passive: false });
+      base.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === state.id) updatePos(t);
+        }
+      }, { passive: false });
+      const endFn = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === state.id) {
+            state.id = null;
+            state.x = 0;
+            state.y = 0;
+            knob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      };
+      base.addEventListener('touchend', endFn);
+      base.addEventListener('touchcancel', endFn);
+    }
+    bindJoystick('lookJoyBase', 'lookJoyKnob', lookJoy);
+    bindJoystick('moveJoyBase', 'moveJoyKnob', moveJoy);
+
+    document.getElementById('mBtnInteract')?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      triggerInteract();
+    }, { passive: false });
+    mBtnRunEl?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      mobileRunToggle = !mobileRunToggle;
+      mBtnRunEl.classList.toggle('active', mobileRunToggle);
+    }, { passive: false });
+    document.getElementById('mBtnHeal')?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      useHealItem();
+    }, { passive: false });
+    document.getElementById('mBtnStamina')?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      useStaminaItem();
+    }, { passive: false });
+    document.getElementById('mBtnCross')?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      useCrossItem();
+    }, { passive: false });
+    mBtnAttackEl?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      tryAttackAction();
+    }, { passive: false });
+
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
       if (!gameStarted || gameOver) return;
 
       if (e.code === 'KeyE') {
-        if (hidingVent) {
-          sfx.playInteract();
-          hidingVent.isOpen = false;
-          ventOverlay.style.display = 'none';
-          myPos.copy(savedVentPos);
-          targetEyeY = 1.55;
-          hidingVent = null;
-          return;
-        }
-        const nearCorpse = findNearestCorpse();
-        if (nearCorpse && !(gameMode === 'hunter' && myRole === 'hunter')) {
-          const c = nearCorpse.data;
-          if (!c.looted) {
-            c.looted = true;
-            const total = (c.heal || 0) + (c.stamina || 0) + (c.cross || 0);
-            if (total > 0) {
-              healCount += (c.heal || 0);
-              staminaItemCount += (c.stamina || 0);
-              crossCount += (c.cross || 0);
-              updateInventoryUI();
-              sfx.playSuccess();
-              showAlert(`${c.name}의 아이템을 수거했습니다! (치료제+${c.heal || 0}, 회복제+${c.stamina || 0}, 십자가+${c.cross || 0})`);
-            } else {
-              showAlert(`${c.name}은(는) 들고 있던 아이템이 없습니다.`);
-            }
-            if (roomCode) updatePlayer(roomCode, nearCorpse.id, { lootedByOthers: true });
-          } else {
-            showAlert('이미 수거된 시체입니다.');
-          }
-          return;
-        }
-        const target = findNearestInteractable();
-        if (target) {
-          if (target.type === 'vent') {
-            if (gameMode === 'hunter' && myRole === 'hunter') {
-              sfx.playInteract();
-              target.isOpen = true;
-              if (roomCode) updateRoomState(roomCode, { kickVentAt: Date.now() });
-              showAlert('환풍구를 확인했습니다!');
-            } else {
-              sfx.playInteract();
-              savedVentPos.copy(myPos);
-              hidingVent = target;
-              target.isOpen = true;
-              myPos.set(
-                target.group.position.x + target.dc * 0.45,
-                0.55,
-                target.group.position.z + target.dr * 0.45
-              );
-              yaw = target.rotY + Math.PI;
-              pitch = 0;
-              targetEyeY = 0.55;
-              ventOverlay.style.display = 'block';
-            }
-          } else if (target.type === 'keypad') {
-            if (gameMode === 'spy' && myRole === 'spy' && target.isOpen) {
-              target.isOpen = false;
-              keypadsSolved = Math.max(0, keypadsSolved - 1);
-              hudKeypadEl.textContent = `${keypadsSolved} / 4`;
-              if (roomCode) updateRoomState(roomCode, { keypadsDone: keypadsSolved, doorsOpen: false });
-              sfx.playWrong();
-              showAlert('사보타주 성공! 키패드를 다시 잠갔습니다.');
-            } else if (!target.isOpen) {
-              openKeypadQuiz(target);
-            }
-          } else if (target.type === 'exit') {
-            if (exitsOpen) {
-              if (roomCode) updatePlayer(roomCode, getMyId(), { escaped: true });
-              showResult('탈출 성공!', '백룸에서 무사히 빠져나왔습니다!');
-            } else {
-              showAlert('철창으로 잠겨 있습니다. 키패드 4개를 먼저 푸세요!');
-            }
-          } else if (target.type === 'drawer') {
-            sfx.playInteract();
-            target.isOpen = !target.isOpen;
-            if (target.isOpen && !target.looted) {
-              target.looted = true;
-              if (target.loot === 'cross') {
-                crossCount++;
-                updateInventoryUI();
-                sfx.playSuccess();
-                showAlert('✝ 십자가를 획득했습니다! [3] 키로 사용');
-              } else if (target.loot === 'heal') {
-                healCount++;
-                updateInventoryUI();
-                sfx.playSuccess();
-                showAlert('💊 치료제를 획득했습니다! [1] 키로 사용');
-              } else if (target.loot === 'stamina') {
-                staminaItemCount++;
-                updateInventoryUI();
-                sfx.playSuccess();
-                showAlert('⚡ 회복제를 획득했습니다! [2] 키로 사용');
-              } else {
-                showAlert('서랍이 비어 있습니다.');
-              }
-            }
-          } else {
-            sfx.playInteract();
-            target.isOpen = !target.isOpen;
-          }
-        }
+        triggerInteract();
       }
-
-      if (e.code === 'Digit1' && healCount > 0) {
-        if (playerHp >= 2) {
-          showAlert('이미 체력이 가득 차 있습니다!');
-        } else {
-          healCount--;
-          playerHp = 2;
-          updateInventoryUI();
-          updateLowHpOverlay();
-          sfx.playSuccess();
-          showAlert('💊 치료제 사용! 체력이 회복되었습니다.');
-        }
+      if (e.code === 'Digit1') {
+        useHealItem();
       }
-
-      if (e.code === 'Digit2' && staminaItemCount > 0) {
-        staminaItemCount--;
-        stamina = maxStamina;
-        staminaExhausted = false;
-        staminaBarEl.classList.remove('exhausted');
-        updateInventoryUI();
-        sfx.playSuccess();
-        showAlert('⚡ 회복제 사용! 스태미나가 100% 회복되었습니다.');
+      if (e.code === 'Digit2') {
+        useStaminaItem();
       }
-
-      if (e.code === 'Digit3' && crossCount > 0) {
-        crossCount--;
-        updateInventoryUI();
-        if (gameMode === 'spy') {
-          let detected = false;
-          for (const pid of Object.keys(remotePlayers)) {
-            const rp = remotePlayers[pid];
-            if (!rp || rp.role !== 'spy') continue;
-            const d = Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z);
-            if (d <= 10) detected = true;
-          }
-          if (detected) {
-            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + 5000 });
-            sfx.playSuccess();
-            flashOverlayEl.style.opacity = '0.9';
-            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-            showAlert('✝ 십자가가 빛납니다! 근처 스파이를 5초간 봉인했습니다!');
-          } else {
-            showAlert('✝ 십자가가 조용합니다... (10m 이내 스파이 없음)');
-          }
-        } else if (gameMode === 'hunter') {
-          let inRange = false;
-          for (const pid of Object.keys(remotePlayers)) {
-            const rp = remotePlayers[pid];
-            if (!rp || !rp.isHunterLook) continue;
-            if (Math.hypot(rp.targetX - myPos.x, rp.targetZ - myPos.z) <= 10) inRange = true;
-          }
-          if (inRange) {
-            const freezeSec = 17;
-            monsterFreezeTimer = freezeSec;
-            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
-            sfx.playSuccess();
-            flashOverlayEl.style.opacity = '0.9';
-            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-            showAlert('✝ 십자가 발동! 술래가 17초간 정지했습니다!');
-          } else {
-            showAlert('✝ 십자가가 조용합니다... (10m 이내 술래 없음)');
-          }
-        } else {
-          const distMonster = monsterSpawned ? previewMonster.position.distanceTo(myPos) : Infinity;
-          if (distMonster <= 10) {
-            const freezeSec = 5;
-            monsterFreezeTimer = freezeSec;
-            if (roomCode) updateRoomState(roomCode, { freezeUntil: Date.now() + freezeSec * 1000 });
-            sfx.playSuccess();
-            flashOverlayEl.style.opacity = '0.9';
-            setTimeout(() => { flashOverlayEl.style.opacity = '0'; }, 280);
-            showAlert('✝ 십자가 발동! 괴물이 5초 동안 정지했습니다!');
-          } else {
-            showAlert('✝ 십자가가 조용합니다... (10m 이내 괴물 없음)');
-          }
-        }
+      if (e.code === 'Digit3') {
+        useCrossItem();
       }
     });
 
@@ -2938,22 +3005,24 @@
         return;
       }
 
-      const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0))
-        || (gameMode === 'spy' && myRole === 'spy' && spyFreezeRemain > 0);
-      if (isMobile && !hidingVent && (Math.abs(lookJoyVec.x) > 0.04 || Math.abs(lookJoyVec.y) > 0.04)) {
-        yaw -= lookJoyVec.x * 2.2 * dt;
-        pitch -= lookJoyVec.y * 1.6 * dt;
+      // 모바일 왼쪽 조이스틱으로 시점 회전
+      if (isMobile && !hidingVent && (Math.abs(lookJoy.x) > 0.05 || Math.abs(lookJoy.y) > 0.05)) {
+        yaw -= lookJoy.x * 2.4 * dt;
+        pitch -= lookJoy.y * 1.6 * dt;
         pitch = Math.max(-Math.PI / 2.6, Math.min(Math.PI / 2.6, pitch));
       }
+
+      const hunterLocked = (gameMode === 'hunter' && myRole === 'hunter' && (elapsedSec < 10 || hunterFreezeRemain > 0))
+        || (gameMode === 'spy' && myRole === 'spy' && spyFreezeRemain > 0);
       let fwd = 0, right = 0;
       if (!hidingVent && !hunterLocked) {
         if (keys['KeyW']) fwd += 1;
         if (keys['KeyS']) fwd -= 1;
         if (keys['KeyA']) right -= 1;
         if (keys['KeyD']) right += 1;
-        if (isMobile && (Math.abs(moveJoyVec.x) > 0.08 || Math.abs(moveJoyVec.y) > 0.08)) {
-          fwd -= moveJoyVec.y;
-          right += moveJoyVec.x;
+        if (isMobile && (Math.abs(moveJoy.x) > 0.1 || Math.abs(moveJoy.y) > 0.1)) {
+          fwd -= moveJoy.y;
+          right += moveJoy.x;
         }
       }
 
@@ -2962,7 +3031,7 @@
       maxStamina = isHunter ? 50 : 70;
       if (stamina > maxStamina) stamina = maxStamina;
 
-      const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'] || (isMobile && mobileRunToggle);
+      const holdingShift = !!keys['ShiftLeft'] || !!keys['ShiftRight'] || mobileRunToggle;
       const isRunning = !isHunter && !hidingVent && isMoving && holdingShift && !staminaExhausted && stamina > 0;
       if (isRunning) {
         stamina = Math.max(0, stamina - 22 * dt);
@@ -3177,7 +3246,6 @@
                 monsterStuckTimer += dt;
                 if (monsterStuckTimer > 0.45 || (!movedX && !movedZ)) {
                   monsterStuckTimer = 0;
-                  // 벽 너머 소음 타겟 때문에 같은 벽에 계속 박히는 현상 방지
                   monsterNoiseTarget = null;
                   monsterNoiseTimer = 0;
                   if (monsterState === 'chase') {
