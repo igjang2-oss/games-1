@@ -968,6 +968,69 @@
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
     const wallMat = new THREE.MeshLambertMaterial({ color: 0x9e8f3e });
 
+    // === 3.0v 누락된 전역 변수 및 헬퍼 함수 복구 ===
+    const H = GRID.length;
+    const W = GRID[0].length;
+    const walls = [];
+    const interactables = [];
+    const ceilingLights = [];
+    const remotePlayers = {};
+    const corpses = {};
+    const keys = {};
+
+    let myPos = new THREE.Vector3(0, 1.55, -4);
+    let savedVentPos = new THREE.Vector3(0, 1.55, -4);
+    let targetEyeY = 1.55;
+    let yaw = 0;
+    let pitch = 0;
+    let hidingVent = null;
+    let activeKeypad = null;
+
+    let myName = '플레이어';
+    let roomCode = '';
+    let isHost = false;
+    let partyMembers = [];
+    let roomStateData = {};
+    let gameMode = 'survival';
+    let quizDifficulty = 'normal';
+    let myRole = 'survivor';
+    let gameStarted = false;
+    let roleRevealed = false;
+    let hunterRoleAnnounced = false;
+    let hunterFreezeRemain = 0;
+    let hunterQuizActive = false;
+    let hunterQuizSolved = 0;
+    let keypadsSolved = 0;
+    let intermediateSolvedCount = 0;
+    let exitsOpen = false;
+    let healCount = 0;
+    let staminaItemCount = 0;
+    let crossCount = 0;
+    let roomStartTimeMs = Date.now();
+    let ignoreAutoEnterUntil = 0;
+    let currentRoundId = 0;
+    let minimapTimer = 0;
+    let netSyncTimer = 0;
+
+    function updateHostControls() {
+      const diffSel = document.getElementById('difficultySelect');
+      if (diffSel) diffSel.disabled = !isHost;
+      if (openModeBtn) openModeBtn.style.display = isHost ? 'block' : 'none';
+      if (waitHostMsg) waitHostMsg.style.display = isHost ? 'none' : 'block';
+    }
+
+    function updateInventoryUI() {
+      const ch = document.getElementById('countHeal');
+      const cs = document.getElementById('countStamina');
+      const cc = document.getElementById('countCross');
+      if (ch) ch.textContent = String(healCount);
+      if (cs) cs.textContent = String(staminaItemCount);
+      if (cc) cc.textContent = String(crossCount);
+      document.getElementById('slotHeal')?.classList.toggle('active', healCount > 0);
+      document.getElementById('slotStamina')?.classList.toggle('active', staminaItemCount > 0);
+      document.getElementById('slotCross')?.classList.toggle('active', crossCount > 0);
+    }
+
     function getWallDirection(r, c) {
       const dirs = [
         [-1, 0, 0],
