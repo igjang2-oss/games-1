@@ -123,7 +123,7 @@ class BackroomsSound {
     osc2.start();
   }
 
-  // 플레이어 발소리 (눅눅한 카펫 위를 밟는 느낌)
+  // 플레이어 발소리 (눅눅한 카펫 위를 밟는 느낌 — 2.2v 볼륨 상향)
   playFootstep(running = false) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -135,23 +135,23 @@ class BackroomsSound {
     osc.frequency.exponentialRampToValueAtTime(32, t + 0.09);
 
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(running ? 0.14 : 0.08, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    g.gain.setValueAtTime(running ? 0.34 : 0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     osc.connect(g);
     g.connect(this.ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.11);
+    osc.stop(t + 0.12);
 
     const src = this.ctx.createBufferSource();
-    src.buffer = this._noiseBuffer(0.09);
+    src.buffer = this._noiseBuffer(0.1);
     const bpf = this.ctx.createBiquadFilter();
     bpf.type = 'bandpass';
-    bpf.frequency.value = (running ? 650 : 420) * jitter;
+    bpf.frequency.value = (running ? 680 : 450) * jitter;
     bpf.Q.value = 1.2;
 
     const ng = this.ctx.createGain();
-    ng.gain.setValueAtTime(running ? 0.09 : 0.05, t);
-    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    ng.gain.setValueAtTime(running ? 0.22 : 0.14, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
     src.connect(bpf);
     bpf.connect(ng);
     ng.connect(this.ctx.destination);
@@ -202,16 +202,16 @@ class BackroomsSound {
   }
 
   // [배회 전용] 괴물 숨소리 (monster_breath.mp3 우선 재생, 가까우면 크게)
+  // [배회 전용] 괴물 숨소리 (monster_breath.mp3 우선 재생, 2.2v 거리·볼륨 개선)
   playMonsterBreath(distance) {
-    if (!this.ctx || distance > 20) return;
-    const norm = Math.max(0, 1 - distance / 20);
-    const vol = Math.min(0.45, norm * norm * 0.45);
-    if (vol < 0.008) return;
-    if (this._playBuffer('monster_breath', Math.min(0.85, vol * 1.9), 0.92 + Math.random() * 0.16, true)) return;
+    if (!this.ctx || distance > 24) return;
+    const norm = Math.max(0, 1 - distance / 24);
+    const vol = Math.min(0.6, Math.max(0.04, norm * 0.6));
+    if (this._playBuffer('monster_breath', Math.min(0.95, vol * 1.6), 0.92 + Math.random() * 0.16, true)) return;
 
     // MP3 없을 때 대체 거친 숨소리 합성음
     const t = this.ctx.currentTime;
-    const dur = 0.75;
+    const dur = 0.78;
     const src = this.ctx.createBufferSource();
     src.buffer = this._noiseBuffer(dur);
     const bpf = this.ctx.createBiquadFilter();
@@ -221,7 +221,7 @@ class BackroomsSound {
     bpf.Q.value = 1.6;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(vol * 0.6, t + 0.2);
+    g.gain.linearRampToValueAtTime(vol * 0.75, t + 0.2);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     src.connect(bpf);
     bpf.connect(g);
