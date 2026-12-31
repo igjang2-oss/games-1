@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>백룸 3D 맵 — 2.1v</title>
+  <title>백룸 3D 맵 — 2.2v</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -418,7 +419,7 @@
     <div class="panel">
       <h1>THE BACKROOMS</h1>
       <p class="sub" style="margin-bottom:6px;">탈출 공포 영어 게임 — 백룸</p>
-      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.1v</div>
+      <div style="display:inline-block;margin-bottom:16px;padding:3px 10px;border-radius:12px;background:rgba(255,240,130,0.14);border:1px solid rgba(255,240,130,0.4);color:#fffa87;font-size:0.78rem;font-weight:bold;">버전 2.2v</div>
       <div class="field">
         <label>닉네임</label>
         <input id="nickInput" type="text" placeholder="예: 민수" maxlength="10" />
@@ -499,13 +500,13 @@
       </div>
     </div>
   </div>
-
-  <div id="info" style="display:none;">
-    <strong>백룸 3D 맵 (2.1v)</strong><br />
+  <div id="info" style="display:none;pointer-events:auto;">
+    <strong>백룸 3D 맵 (2.2v)</strong><br />
     화면 클릭: 시점 회전 (ESC 해제)<br />
     WASD: 이동 | Shift: 달리기<br />
     <strong>E</strong>: 옷장 / 서랍 / 환풍구<br />
     <strong>1</strong>: 치료제 | <strong>2</strong>: 회복제 | <strong>3</strong>: 십자가
+    <button id="exitMidGameBtn" class="btn btn-secondary" style="margin-top:8px;padding:6px 10px;font-size:0.8rem;">나가기 (파티룸으로)</button>
   </div>
 
   <div id="hud">
@@ -573,7 +574,7 @@
     <div class="panel">
       <h1 id="resultTitle">게임 종료</h1>
       <p id="resultDesc" class="sub" style="margin-top:8px;"></p>
-      <button id="restartBtn" class="btn btn-primary">다시하기</button>
+      <button id="restartBtn" class="btn btn-primary">파티룸으로 돌아가기</button>
     </div>
   </div>
 
@@ -1821,7 +1822,78 @@
     document.getElementById('closeNoteBtn').onclick = () => noteOverlay.classList.add('hidden');
     document.getElementById('openGuideBtn').onclick = () => guideOverlay.classList.remove('hidden');
     document.getElementById('closeGuideBtn').onclick = () => guideOverlay.classList.add('hidden');
-    document.getElementById('restartBtn').onclick = () => location.reload();
+
+    function returnToPartyRoom() {
+      document.exitPointerLock?.();
+      gameStarted = false;
+      gameOver = false;
+      catchCutsceneActive = false;
+      hidingVent = null;
+      ventOverlay.style.display = 'none';
+      hunterVisionEl.style.display = 'none';
+      lowHpOverlayEl.style.display = 'none';
+      blackoutOverlayEl.style.opacity = '0';
+      stabFlashEl.style.opacity = '0';
+      infoEl.style.display = 'none';
+      hudEl.style.display = 'none';
+      crosshairEl.style.display = 'none';
+      vignetteEl.style.display = 'none';
+      minimapWrapEl.style.display = 'none';
+      statusHudEl.style.display = 'none';
+      quizOverlay.classList.add('hidden');
+      noteOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+
+      // 플레이어·게임 상태 초기화
+      myPos.set(0, 1.55, -4);
+      targetEyeY = 1.55;
+      yaw = 0;
+      pitch = 0;
+      playerHp = 2;
+      healCount = 0;
+      staminaItemCount = 0;
+      crossCount = 0;
+      updateInventoryUI();
+      stamina = maxStamina;
+      staminaExhausted = false;
+      staminaBarEl.classList.remove('exhausted');
+      keypadsSolved = 0;
+      intermediateSolvedCount = 0;
+      exitsOpen = false;
+      hudKeypadEl.textContent = '0 / 4';
+      monsterSpawned = false;
+      monsterState = 'patrol';
+      monsterTarget = null;
+      monsterNoiseTarget = null;
+      monsterNoiseTimer = 0;
+      monsterFreezeTimer = 0;
+      monsterStunTimer = 0;
+      cdSprite.visible = false;
+      previewMonster.visible = true;
+      previewMonster.position.set(0, 0, -12);
+
+      // 맵 상호작용(키패드·옷장·서랍·환풍구·탈출구) 초기화
+      interactables.forEach((it) => {
+        it.isOpen = false;
+        it.progress = 0;
+        if (it.type === 'exit' && it.glowPanel) {
+          it.glowPanel.visible = false;
+        }
+      });
+      assignDrawerLoot();
+
+      if (roomCode) {
+        updatePlayer(roomCode, getMyId(), { x: 0, z: -4, yaw: 0, alive: true, escaped: false });
+        if (isHost) {
+          updateRoomState(roomCode, { started: false, keypadsDone: 0, doorsOpen: false, freezeUntil: 0 });
+        }
+      }
+      partyOverlay.classList.remove('hidden');
+      updateHostControls();
+    }
+
+    document.getElementById('restartBtn').onclick = returnToPartyRoom;
+    document.getElementById('exitMidGameBtn').onclick = returnToPartyRoom;
     document.getElementById('closeQuizBtn').onclick = () => {
       quizOverlay.classList.add('hidden');
       noteOverlay.classList.add('hidden');
