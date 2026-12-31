@@ -2271,6 +2271,8 @@
       flashlight.intensity = 2.6;
       previewMonster.visible = false;
       if (!isMobile) canvas.requestPointerLock?.();
+      if (gameMode === 'hunter') {
+        showAlert(myRole === 'hunter'
           ? '당신의 역할은 [괴물(사냥꾼)]입니다! 10초 뒤 생존자를 추격하세요!'
           : '당신의 역할은 [생존자]입니다! 사냥꾼을 피해 탈출하세요!');
       } else if (gameMode === 'spy') {
